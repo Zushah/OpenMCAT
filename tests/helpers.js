@@ -9,6 +9,19 @@ export const readAttempts = (page) => page.evaluate(async () => { const db = awa
 
 export const seedData = (page, { sessions = [], attempts = [] } = {}) => page.evaluate(async (data) => { const db = await import("/src/storage/db.js"); await db.replaceData(data); }, { sessions, attempts });
 
+export const mockClipboardOutsideChromium = async (page, browserName) => {
+    if (browserName === "chromium") return;
+    await page.addInitScript(() => {
+        let clipboardText = "";
+        Object.defineProperty(navigator, "clipboard", {
+            configurable: true,
+            value: { readText: async () => clipboardText, writeText: async (text) => { clipboardText = String(text); } }
+        });
+    });
+};
+
+export const readClipboard = (page) => page.evaluate(() => navigator.clipboard.readText());
+
 export const wrongChoiceId = (question) => ["A", "B", "C", "D"].find((choiceId) => choiceId !== question.correctChoiceId);
 
 export const submitChoice = async (page, choiceId) => {

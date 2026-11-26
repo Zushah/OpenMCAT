@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, DEFAULT_SECONDS_PER_QUESTION, QUESTION_COUNT_LIMITS, REVIEW_MODES, SECONDS_PER_QUESTION_LIMITS, TIMING_MODES } from "../data/defaults.js";
+import { CUSTOM_INSTRUCTIONS_MAX_LENGTH, DEFAULT_CONFIG, DEFAULT_SECONDS_PER_QUESTION, QUESTION_COUNT_LIMITS, REVIEW_MODES, SECONDS_PER_QUESTION_LIMITS, TIMING_MODES } from "../data/defaults.js";
 import { DIFFICULTIES, QUESTION_FORMATS, SECTIONS, getSkillsForSection, getTopicsBySection } from "../data/taxonomy.js";
 
 export const GENERATOR_OPTIONS_KEY = "openmcat_generator_options_v1";
@@ -24,6 +24,12 @@ const normalizeIds = (value, validIds, fallback = []) => {
     return Array.from(new Set(source.filter((id) => typeof id === "string" && validIds.has(id))));
 };
 
+export const normalizeCustomInstructions = (value) => {
+    if (typeof value !== "string") return "";
+    const text = value.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g, "").trim();
+    return text.slice(0, CUSTOM_INSTRUCTIONS_MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "").trimEnd();
+};
+
 export const normalizeGeneratorConfig = (config) => {
     const source = isObject(config) ? config : {};
     const sectionIsValid = SECTION_IDS.has(source.sectionId);
@@ -45,7 +51,8 @@ export const normalizeGeneratorConfig = (config) => {
         questionCount: clampInteger(source.questionCount, DEFAULT_CONFIG.questionCount, QUESTION_COUNT_LIMITS.min, QUESTION_COUNT_LIMITS.max),
         timingMode,
         secondsPerQuestion: timingMode === "timed" ? clampInteger(source.secondsPerQuestion, DEFAULT_SECONDS_PER_QUESTION, SECONDS_PER_QUESTION_LIMITS.min, SECONDS_PER_QUESTION_LIMITS.max) : null,
-        reviewMode: REVIEW_MODE_IDS.has(source.reviewMode) ? source.reviewMode : DEFAULT_CONFIG.reviewMode
+        reviewMode: REVIEW_MODE_IDS.has(source.reviewMode) ? source.reviewMode : DEFAULT_CONFIG.reviewMode,
+        customInstructions: normalizeCustomInstructions(source.customInstructions)
     };
 };
 

@@ -4,7 +4,7 @@ import { gunzipSync } from "node:zlib";
 import { SAMPLE_SESSION } from "../src/data/samples.js";
 import { DEFAULT_CONFIG } from "../src/data/defaults.js";
 import { GENERATOR_OPTIONS_KEY } from "../src/storage/generator.js";
-import { REVIEW_URL, goToDashboard, submitChoice } from "./helpers.js";
+import { REVIEW_URL, finishSampleSession, goToDashboard, mockClipboardOutsideChromium, readClipboard, submitChoice } from "./helpers.js";
 
 const getTopicButton = (page, name) => page.getByRole("group", { name: "Topics" }).getByRole("button", { name: new RegExp(`^${name}\\.`) });
 const readStoredOptions = (page) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), GENERATOR_OPTIONS_KEY);
@@ -32,7 +32,8 @@ test("generator options are remembered and restored to defaults", async ({ page 
         questionCount: 12,
         timingMode: "timed",
         secondsPerQuestion: 110,
-        reviewMode: "later"
+        reviewMode: "later",
+        customInstructions: ""
     });
 
     await page.reload();
@@ -53,15 +54,7 @@ test("generator options are remembered and restored to defaults", async ({ page 
 });
 
 test("a generated session goes from prompt to practice, review, dashboard, and a backup", async ({ browserName, page }) => {
-    if (browserName !== "chromium") {
-        await page.addInitScript(() => {
-            let clipboardText = "";
-            Object.defineProperty(navigator, "clipboard", {
-                configurable: true,
-                value: { readText: async () => clipboardText, writeText: async (text) => { clipboardText = String(text); } }
-            });
-        });
-    }
+    await mockClipboardOutsideChromium(page, browserName);
 
     await page.goto("/#/generate");
     await page.getByRole("button", { name: "Generate practice session" }).click();
@@ -69,7 +62,7 @@ test("a generated session goes from prompt to practice, review, dashboard, and a
     await expect(pipeline).toBeVisible();
     await pipeline.getByRole("button", { name: "Copy prompt" }).click();
     await expect(pipeline.getByRole("button", { name: "Copied" })).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("Generate a practice session with the following settings:");
+    expect(await readClipboard(page)).toContain("Generate a practice session with the following settings:");
 
     await pipeline.getByPlaceholder("Paste output").fill(JSON.stringify(SAMPLE_SESSION));
     await pipeline.getByRole("button", { name: "Start session" }).click();
@@ -101,4 +94,35 @@ test("a generated session goes from prompt to practice, review, dashboard, and a
     expect(backup.sessions).toHaveLength(1);
     expect(backup.attempts).toHaveLength(5);
     expect(backup.sessions[0].generatedSession.session.title).toBe(SAMPLE_SESSION.session.title);
+});
+
+test("custom instructions are remembered and reach the prompt and review only when present", async ({ browserName, page }) => {
+    await mockClipboardOutsideChromium(page, browserName);
+    const instructions = "Focus on side-chain pKa values.\nUse clinical vignettes.";
+    const copyPrompt = async () => {
+        await page.getByRole("button", { name: "Generate practice session" }).click();
+        const pipeline = page.getByRole("dialog", { name: "Generation pipeline" });
+        await pipeline.getByRole("button", { name: "Copy prompt" }).click();
+        await expect(pipeline.getByRole("button", { name: "Copied" })).toBeVisible();
+        const prompt = await readClipboard(page);
+        await pipeline.getByRole("button", { name: "Close generation pipeline" }).click();
+        return prompt;
+    };
+
+    await page.goto("/#/generate");
+    const field = page.getByLabel("Custom instructions");
+    await expect(field).toHaveValue("");
+    expect(await copyPrompt()).not.toContain("<custom_instructions>");
+
+    await field.fill(instructions);
+    await expect(page.getByText(`${instructions.length}/500`)).toBeVisible();
+    await field.blur();
+    await page.reload();
+    await expect(page.getByLabel("Custom instructions")).toHaveValue(instructions);
+    expect((await readStoredOptions(page)).config.customInstructions).toBe(instructions);
+    expect(await copyPrompt()).toContain(`<custom_instructions>\n${instructions}\n    </custom_instructions>`);
+
+    await finishSampleSession(page);
+    await expect(page.locator(".review-custom-instructions")).toContainText("Custom instructions");
+    await expect(page.locator(".review-custom-instructions-text")).toHaveText(instructions);
 });

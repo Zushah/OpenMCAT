@@ -1,10 +1,11 @@
 import { DIFFICULTIES, QUESTION_FORMATS, SECTIONS, getSkillsForSection, getTopicsBySection } from "../data/taxonomy.js";
-import { DEFAULT_SECONDS_PER_QUESTION, QUESTION_COUNT_LIMITS, REVIEW_MODES, SECONDS_PER_QUESTION_LIMITS, TIMING_MODES } from "../data/defaults.js";
+import { CUSTOM_INSTRUCTIONS_MAX_LENGTH, DEFAULT_SECONDS_PER_QUESTION, QUESTION_COUNT_LIMITS, REVIEW_MODES, SECONDS_PER_QUESTION_LIMITS, TIMING_MODES } from "../data/defaults.js";
 import { createAiChatShortcuts } from "../components/chats.js";
 import { icon } from "../components/icons.js";
 import { QUESTION_BANK_TOTAL_QUESTION_COUNT } from "../data/bank/catalog.js";
 import { createResumeCard } from "../components/resume.js";
 import { getResumableInfo } from "../storage/progress.js";
+import { normalizeCustomInstructions } from "../storage/generator.js";
 
 const CHECK_GLYPH = '<svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true" focusable="false"><path d="M1 4l3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
@@ -218,6 +219,45 @@ const makeFormatSelect = (config, actions) => {
     return wrap;
 };
 
+const CUSTOM_INSTRUCTIONS_ID = "custom-instructions";
+
+const setSummaryCustomInstructions = (root, text) => {
+    root.querySelectorAll(".generator-summary-custom").forEach((element) => { element.hidden = !text; });
+    const value = root.querySelector("dd.generator-summary-custom");
+    if (value) { value.textContent = text; value.title = text; }
+};
+
+const makeCustomInstructionsField = (config, actions) => {
+    const body = document.createElement("div");
+    body.className = "clause-body field generator-custom-instructions";
+    const label = document.createElement("label");
+    label.htmlFor = CUSTOM_INSTRUCTIONS_ID;
+    label.className = "generator-field-label";
+    const hint = document.createElement("span");
+    hint.className = "field-hint";
+    hint.textContent = "(optional)";
+    label.append("Custom instructions ", hint);
+    const textarea = document.createElement("textarea");
+    textarea.id = CUSTOM_INSTRUCTIONS_ID;
+    textarea.rows = 4;
+    textarea.maxLength = CUSTOM_INSTRUCTIONS_MAX_LENGTH;
+    textarea.value = config.customInstructions ?? "";
+    textarea.setAttribute("aria-describedby", `${CUSTOM_INSTRUCTIONS_ID}-count`);
+    const count = document.createElement("p");
+    count.id = `${CUSTOM_INSTRUCTIONS_ID}-count`;
+    count.className = "generator-custom-instructions-count";
+    const updateCount = () => { count.textContent = `${textarea.value.length}/${CUSTOM_INSTRUCTIONS_MAX_LENGTH}`; };
+    const updateSummary = (text) => {
+        const page = textarea.closest(".generator-page");
+        if (page) setSummaryCustomInstructions(page, text);
+    };
+    updateCount();
+    textarea.addEventListener("input", () => { updateCount(); updateSummary(normalizeCustomInstructions(textarea.value)); });
+    textarea.addEventListener("change", () => updateSummary(actions.updateCustomInstructions(textarea.value)));
+    body.append(label, textarea, count);
+    return makeClause(6, body);
+};
+
 const findLabel = (list, id, key = "name") => list.find((item) => item.id === id)?.[key] ?? id ?? "n/a";
 
 const makeSessionSummary = (state, actions, sectionTopics, sectionSkills) => {
@@ -254,7 +294,17 @@ const makeSessionSummary = (state, actions, sectionTopics, sectionSkills) => {
         dd.textContent = value;
         list.append(dt, dd);
     });
-    const generateButton = makeLabelledButton("btn btn-primary generator-submit-button", "Generate practice session", "arrow-right", () => actions.generateSession());
+    const customTerm = document.createElement("dt");
+    customTerm.className = "generator-summary-custom";
+    customTerm.textContent = "Custom instructions";
+    const customValue = document.createElement("dd");
+    customValue.className = "generator-summary-custom";
+    list.append(customTerm, customValue);
+    setSummaryCustomInstructions(list, config.customInstructions ?? "");
+    const generateButton = makeLabelledButton("btn btn-primary generator-submit-button", "Generate practice session", "arrow-right", () => {
+        const field = document.getElementById(CUSTOM_INSTRUCTIONS_ID);
+        actions.generateSession(field ? { customInstructions: field.value } : {});
+    });
     generateButton.disabled = state.generation.status === "compiling" || state.generation.status === "validating";
     summary.append(heading, list, generateButton);
     wrap.append(summary);
@@ -451,6 +501,7 @@ export const renderGeneratorView = (state, actions) => {
         onChange: (reviewMode) => actions.updateConfig({ reviewMode })
     }));
     primary.append(makeClause(5, timingSplit));
+    primary.append(makeCustomInstructionsField(config, actions));
     layout.append(primary, makeSessionSummary(state, actions, sectionTopics, sectionSkills));
     root.append(layout);
     const modal = makeGenerationPipelineModal(state, actions);

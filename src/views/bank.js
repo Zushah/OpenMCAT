@@ -103,7 +103,7 @@ const renderBankCard = ({ catalog, entry, selectedCount, actions, number }) => {
     controls.append(makeQuestionCountSelect({ catalog, value: selectedCount, disabled: !canStart, actions }));
     const start = document.createElement("button");
     start.type = "button";
-    start.className = "btn btn-secondary question-bank-start";
+    start.className = "btn btn-primary question-bank-start";
     const startLabel = createElement("span", "", progress.remainingCount > 0 ? `Start next ${Math.min(selectedCount, progress.remainingCount)}` : "All answered");
     start.append(startLabel);
     if (progress.remainingCount > 0) start.append(icon("arrow-right", { size: 14 }));

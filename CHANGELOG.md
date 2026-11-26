@@ -3,7 +3,8 @@
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
 ## 39. [`v1.14.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-26&until=2026-11-26) 2026-11-26
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Reorganize tests
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add custom instructions for generated sessions
+- [`f106287`](https://github.com/Zushah/OpenMCAT/commit/f106287) Reorganize tests
 
 ## 38. [`v1.13.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-17&until=2026-11-17) 2026-11-17
 - [`02d3345`](https://github.com/Zushah/OpenMCAT/commit/02d3345) Update catalog for AI model names

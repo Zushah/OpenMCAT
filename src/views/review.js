@@ -266,6 +266,18 @@ export const renderReviewView = (state, actions) => {
     note.textContent = "AI-generated. Use for drilling and review. Verify uncertain explanations.";
     headingWrap.append(heading, sub, scoreLine);
     if (metaLine.textContent) headingWrap.append(metaLine);
+    const customInstructions = typeof activeSession.config?.customInstructions === "string" ? activeSession.config.customInstructions.trim() : "";
+    if (customInstructions) {
+        const customBlock = document.createElement("div");
+        customBlock.className = "review-custom-instructions";
+        const customLabel = document.createElement("p");
+        customLabel.textContent = "Custom instructions";
+        const customText = document.createElement("p");
+        customText.className = "review-custom-instructions-text";
+        customText.textContent = customInstructions;
+        customBlock.append(customLabel, customText);
+        headingWrap.append(customBlock);
+    }
     headingWrap.append(note);
     root.append(headingWrap);
     const summaryGrid = document.createElement("section");

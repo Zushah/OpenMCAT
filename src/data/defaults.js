@@ -7,8 +7,11 @@ export const DEFAULT_CONFIG = {
     questionCount: 5,
     timingMode: "untimed",
     secondsPerQuestion: null,
-    reviewMode: "immediate"
+    reviewMode: "immediate",
+    customInstructions: ""
 };
+
+export const CUSTOM_INSTRUCTIONS_MAX_LENGTH = 500;
 
 export const QUESTION_COUNT_LIMITS = {
     min: 1,

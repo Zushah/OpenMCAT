@@ -221,6 +221,8 @@ export const createActions = ({ render, applyTheme }) => {
         render();
     };
 
+    const updateCustomInstructions = (customInstructions) => commitGeneratorConfig({ ...state.currentConfig, customInstructions }).customInstructions;
+
     const updateDashboardFilters = async (patch) => {
         state.dashboard.filters = normalizeDashboardFilters({
             ...state.dashboard.filters,
@@ -554,8 +556,8 @@ export const createActions = ({ render, applyTheme }) => {
         return true;
     }
 
-    const generateSession = async () => {
-        const config = commitGeneratorConfig(state.currentConfig);
+    const generateSession = async (patch = {}) => {
+        const config = commitGeneratorConfig({ ...state.currentConfig, ...patch });
         patchGeneration({
             status: "compiling",
             error: null,
@@ -1342,6 +1344,7 @@ export const createActions = ({ render, applyTheme }) => {
         initApp,
         navigate,
         updateConfig,
+        updateCustomInstructions,
         applySection,
         restoreDefaultGeneratorOptions,
         toggleMultiValue,
