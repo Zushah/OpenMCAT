@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 const baseURL = "http://127.0.0.1:4173";
 
 export default defineConfig({
-    testDir: "./test",
+    testDir: "./tests",
     fullyParallel: true,
     forbidOnly: Boolean(process.env.CI),
     retries: process.env.CI ? 1 : 0,
@@ -40,7 +40,7 @@ export default defineConfig({
         }
     ],
     webServer: {
-        command: "node test/server.js",
+        command: "node scripts/server.js",
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 30_000

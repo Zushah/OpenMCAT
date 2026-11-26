@@ -42,7 +42,7 @@ const server = createServer(async (request, response) => {
     } catch { response.writeHead(404); response.end("Not found"); }
 });
 
-server.listen(port, host, () => { console.log(`OpenMCAT test server listening at http://${host}:${port}`); });
+server.listen(port, host, () => { console.log(`OpenMCAT server listening at http://${host}:${port}`); });
 
 const closeServer = () => server.close(() => process.exit(0));
 process.on("SIGINT", closeServer);

@@ -2,8 +2,11 @@
 
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
+## 39. [`v1.14.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-26&until=2026-11-26) 2026-11-26
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Reorganize tests
+
 ## 38. [`v1.13.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-17&until=2026-11-17) 2026-11-17
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Update catalog for AI model names
+- [`02d3345`](https://github.com/Zushah/OpenMCAT/commit/02d3345) Update catalog for AI model names
 - [`ccb33df`](https://github.com/Zushah/OpenMCAT/commit/ccb33df) Fix miscellaneous small inconsistencies
 - [`eb7745d`](https://github.com/Zushah/OpenMCAT/commit/eb7745d) Add strikethroughing
 
