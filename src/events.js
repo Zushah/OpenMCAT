@@ -23,6 +23,7 @@ import { buildRecommendation } from "./analytics/recommendations.js";
 import { getSelectionHighlightRanges, toggleHighlightRange } from "./components/highlights.js";
 import { showToast } from "./components/toast.js";
 import { WALKTHROUGH_FORMATS, WALKTHROUGH_SCOPES } from "./prompts/walkthrough.js";
+import { isPeriodicTableSession } from "./components/periodic.js";
 import { cb, isQuestionBankSession } from "./utils.js";
 
 const PROGRESS_SAVE_DEBOUNCE_MS = 400;
@@ -205,6 +206,7 @@ export const createActions = ({ render, applyTheme }) => {
         if (route !== "dashboard") { state.dashboard.aiAnalysisOpen = false; state.dashboard.backupReminderOpen = false; state.dashboard.modelCorrection = null; }
         if (route !== "settings") state.settingsDataConfirmation = null;
         if (route !== "review") state.walkthrough = null;
+        state.periodicTableOpen = false;
         state.route = route;
         if (route === "dashboard") maybeOpenDashboardBackupReminder();
         setHashForRoute(route);
@@ -507,6 +509,7 @@ export const createActions = ({ render, applyTheme }) => {
             reviewFilter: "all",
             viewQuestionIndex: 0
         };
+        state.periodicTableOpen = false;
         state.route = "practice";
         setHashForRoute("practice");
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -848,6 +851,7 @@ export const createActions = ({ render, applyTheme }) => {
         active.finalReviewOpen = false;
         await updateSession(active.id, buildCompletionPatch(active, completedAt));
         await refreshAnalytics();
+        state.periodicTableOpen = false;
         state.route = "review";
         setHashForRoute("review", { session: getSessionToken(active.id) });
         render();
@@ -882,6 +886,7 @@ export const createActions = ({ render, applyTheme }) => {
             const question = active.generatedSession.questions[active.currentQuestionIndex];
             if (question) ensureQuestionStart(active, question.id);
             state.activeSession = active;
+            state.periodicTableOpen = false;
             state.route = "practice";
             setHashForRoute("practice");
             window.scrollTo({ top: 0, left: 0, behavior: "auto" });
@@ -929,6 +934,7 @@ export const createActions = ({ render, applyTheme }) => {
         state.dashboard.aiAnalysisOpen = false;
         state.dashboard.backupReminderOpen = false;
         state.dashboard.modelCorrection = null;
+        state.periodicTableOpen = false;
         state.route = "review";
         setHashForRoute("review", { session: getSessionToken(record.id) });
         await refreshAnalytics();
@@ -1043,12 +1049,32 @@ export const createActions = ({ render, applyTheme }) => {
         focusWalkthroughElement(mode === "all" ? "select-all" : "select-none");
     };
 
+    const togglePeriodicTable = () => {
+        if (state.periodicTableOpen) { closePeriodicTable(); return; }
+        const active = state.activeSession;
+        if (!isPeriodicTableSession(active)) return;
+        if (state.route === "practice" && (active.completedAt || active.navigationOpen || active.finalReviewOpen)) return;
+        if (state.route === "review" && (!active.completedAt || state.walkthrough)) return;
+        if (state.route !== "practice" && state.route !== "review") return;
+        state.periodicTableOpen = true;
+        render();
+        requestAnimationFrame(() => document.getElementById("periodic-table-heading")?.focus({ preventScroll: true }));
+    };
+
+    const closePeriodicTable = () => {
+        if (!state.periodicTableOpen) return;
+        state.periodicTableOpen = false;
+        render();
+        document.querySelector("[data-periodic-trigger]")?.focus({ preventScroll: true });
+    };
+
     const focusMainContent = () => document.getElementById("main-content")?.focus({ preventScroll: true });
 
     const closeTopmostDialog = () => {
         const route = state.route;
         const active = state.activeSession;
         const dialogs = [
+            [(route === "practice" || route === "review") && state.periodicTableOpen, closePeriodicTable],
             [route === "review" && Boolean(state.walkthrough), closeWalkthrough],
             [route === "dashboard" && Boolean(state.dashboard.modelCorrection), () => { closeDashboardModelCorrection(); focusMainContent(); }],
             [route === "dashboard" && state.dashboard.aiAnalysisOpen, () => { closeDashboardAiAnalysis(); focusMainContent(); }],
@@ -1381,6 +1407,8 @@ export const createActions = ({ render, applyTheme }) => {
         openWalkthrough,
         closeWalkthrough,
         closeTopmostDialog,
+        togglePeriodicTable,
+        closePeriodicTable,
         setWalkthroughFormat,
         setWalkthroughScope,
         toggleWalkthroughQuestion,

@@ -646,6 +646,10 @@
         gap: 8px;
     }
 
+    .session-top-actions > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
     .btn-tool {
         min-height: 44px;
         border: 1px solid var(--rule);
@@ -659,6 +663,14 @@
 
     .btn-tool kbd, .practice-shortcuts {
         display: none;
+    }
+
+    .periodic-table-panel .generation-pipeline-top {
+        margin-bottom: 12px;
+    }
+
+    .review-controls .btn-tool {
+        flex: 1 1 100%;
     }
 
     .session-grid > .passage-card {

@@ -11,6 +11,7 @@ import { matchesReviewFilter } from "../storage/progress.js";
 import { getEffectiveSessionAiModel } from "../analytics/metrics.js";
 import { DIFFICULTIES } from "../data/taxonomy.js";
 import { renderWalkthroughModal } from "../components/walkthrough.js";
+import { createPeriodicTableButton, isPeriodicTableSession, renderPeriodicTableModal } from "../components/periodic.js";
 import { cb, isQuestionBankSession } from "../utils.js";
 
 const summarize = (activeSession) => {
@@ -302,6 +303,8 @@ export const renderReviewView = (state, actions) => {
     navHint.className = "tiny";
     navHint.textContent = "Review shortcuts: Left/Right arrows move focus.";
     controls.append(filters, navHint);
+    const hasPeriodicTable = isPeriodicTableSession(activeSession);
+    if (hasPeriodicTable) controls.append(createPeriodicTableButton(() => actions.togglePeriodicTable()));
     root.append(controls);
     const passagesById = new Map((activeSession.generatedSession.passages ?? []).map((passage) => [passage.id, passage]));
     const passageMetadataById = createPassageMetadataById(activeSession.generatedSession.passages ?? [], activeSession.generatedSession.questions);
@@ -359,6 +362,7 @@ export const renderReviewView = (state, actions) => {
     root.append(actionRow);
     const walkthroughModal = renderWalkthroughModal(state, actions);
     if (walkthroughModal) root.append(walkthroughModal);
+    if (state.periodicTableOpen && hasPeriodicTable) root.append(renderPeriodicTableModal(actions));
     syncMistakeTypePanelHeights(root);
     return root;
 };

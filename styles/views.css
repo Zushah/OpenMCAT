@@ -1036,6 +1036,7 @@
     color: var(--ink-2);
     font-size: 14px;
     font-weight: 500;
+    word-spacing: 0.12em;
 }
 
 .btn-tool:hover:not(:disabled) {

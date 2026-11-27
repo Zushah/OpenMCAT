@@ -3,7 +3,8 @@
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
 ## 40. [`v1.15.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-27&until=2026-11-27) 2026-11-27
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Centralize shared helper functions
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add the periodic table of the elements
+- [`d8d4240`](https://github.com/Zushah/OpenMCAT/commit/d8d4240) Centralize shared helper functions
 
 ## 39. [`v1.14.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-26&until=2026-11-26) 2026-11-26
 - [`142192d`](https://github.com/Zushah/OpenMCAT/commit/142192d) Add custom instructions for generated sessions

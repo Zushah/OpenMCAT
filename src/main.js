@@ -13,6 +13,7 @@ import { renderQuestionBankView } from "./views/bank.js";
 import { renderReviewView } from "./views/review.js";
 import { renderSettingsView } from "./views/settings.js";
 import { renderStorageErrorView } from "./views/dberror.js";
+import { isPeriodicTableSession } from "./components/periodic.js";
 
 const mainElement = document.getElementById("main-content");
 
@@ -99,6 +100,7 @@ const handleRouteFromLocation = () => {
     if (nextRoute !== "dashboard") { state.dashboard.aiAnalysisOpen = false; state.dashboard.backupReminderOpen = false; }
     if (nextRoute !== "settings") state.settingsDataConfirmation = null;
     if (nextRoute !== "review" || reviewSessionChanged) state.walkthrough = null;
+    state.periodicTableOpen = false;
     actions.syncTimerForRouteChange(state.route, nextRoute);
     state.route = nextRoute;
     return true;
@@ -128,6 +130,7 @@ const setupKeyboardShortcuts = () => {
         if (shouldIgnoreShortcut(event.target)) return;
         if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
         if (event.key === "Enter" && event.target instanceof HTMLElement && event.target.closest("button, a[href], summary, [role=\"button\"]")) return;
+        if (state.periodicTableOpen && (state.route === "practice" || state.route === "review")) { if (event.key.toLowerCase() === "p") { actions.togglePeriodicTable(); event.preventDefault(); } return; }
         if (state.route === "practice" && state.activeSession && !state.activeSession.completedAt) {
             if (state.activeSession.navigationOpen || state.activeSession.finalReviewOpen) return;
             const key = event.key.toLowerCase();
@@ -163,6 +166,9 @@ const setupKeyboardShortcuts = () => {
             } else if (key === "r" && hasReachedReviewPoint) {
                 actions.openFinalReviewPanel();
                 event.preventDefault();
+            } else if (key === "p" && isPeriodicTableSession(state.activeSession)) {
+                actions.togglePeriodicTable();
+                event.preventDefault();
             }
         }
         if (state.route === "review" && state.activeSession) {
@@ -172,6 +178,9 @@ const setupKeyboardShortcuts = () => {
                 event.preventDefault();
             } else if (event.key === "ArrowRight") {
                 actions.stepReviewQuestion(1);
+                event.preventDefault();
+            } else if (event.key.toLowerCase() === "p" && isPeriodicTableSession(state.activeSession)) {
+                actions.togglePeriodicTable();
                 event.preventDefault();
             }
         }

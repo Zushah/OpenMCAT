@@ -6,6 +6,7 @@ import { icon } from "../components/icons.js";
 import { createResumeCard } from "../components/resume.js";
 import { getResumableInfo } from "../storage/progress.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
+import { isPeriodicTableSession, renderPeriodicTableModal } from "../components/periodic.js";
 import { cb } from "../utils.js";
 
 const LOW_TIME_THRESHOLD_MS = 15000;
@@ -330,7 +331,7 @@ const makeToolButton = ({ label, key, onClick, pressed = null, title = "" }) => 
     return button;
 };
 
-const makeShortcutLegend = (hasReachedReviewPoint) => {
+const makeShortcutLegend = (hasReachedReviewPoint, hasPeriodicTable) => {
     const hint = document.createElement("p");
     hint.className = "tiny practice-shortcuts";
     const lead = document.createElement("span");
@@ -344,7 +345,8 @@ const makeShortcutLegend = (hasReachedReviewPoint) => {
         hasReachedReviewPoint ? [["R"], "review"] : [["N"], "navigation"],
         [["F"], "flag"],
         [["H"], "highlight"],
-        [["S"], "strikethrough"]
+        [["S"], "strikethrough"],
+        ...(hasPeriodicTable ? [[["P"], "periodic table"]] : [])
     ];
     groups.forEach(([keys, action]) => {
         const group = document.createElement("span");
@@ -354,7 +356,7 @@ const makeShortcutLegend = (hasReachedReviewPoint) => {
     });
     const spoken = document.createElement("span");
     spoken.className = "visually-hidden";
-    spoken.textContent = hasReachedReviewPoint ? "Shortcuts: A/B/C/D select, 1/2/3/4/5 confidence, Enter submit, Left/Right navigate, R review, F flag, H highlight, S strikethrough." : "Shortcuts: A/B/C/D select, 1/2/3/4/5 confidence, Enter submit, Left/Right navigate, N navigation, F flag, H highlight, S strikethrough.";
+    spoken.textContent = `Shortcuts: A/B/C/D select, 1/2/3/4/5 confidence, Enter submit, Left/Right navigate, ${hasReachedReviewPoint ? "R review" : "N navigation"}, F flag, H highlight, S strikethrough${hasPeriodicTable ? ", P periodic table" : ""}.`;
     Array.from(hint.children).forEach((child) => child.setAttribute("aria-hidden", "true"));
     hint.append(spoken);
     return hint;
@@ -452,9 +454,12 @@ export const renderPracticeView = (state, actions, nowMs) => {
         button.addEventListener("pointerdown", (event) => event.preventDefault());
         button.addEventListener("mousedown", (event) => event.preventDefault());
     });
+    const hasPeriodicTable = isPeriodicTableSession(activeSession);
+    const periodicTableButton = hasPeriodicTable ? makeToolButton({ label: "Periodic table", key: "P", title: "Open the periodic table (P)", onClick: () => actions.togglePeriodicTable() }) : null;
+    if (periodicTableButton) periodicTableButton.dataset.periodicTrigger = "";
     const navigationButton = makeToolButton({ label: "Navigation", key: "N", onClick: () => actions.openNavigationPanel() });
     const reviewButton = makeToolButton({ label: "Review", key: "R", title: "Open final review before ending.", onClick: () => actions.openFinalReviewPanel() });
-    actionRow.append(flagButton, highlightButton, strikethroughButton, hasReachedReviewPoint ? reviewButton : navigationButton);
+    actionRow.append(flagButton, highlightButton, strikethroughButton, ...(periodicTableButton ? [periodicTableButton] : []), hasReachedReviewPoint ? reviewButton : navigationButton);
     const timerRow = document.createElement("div");
     timerRow.className = "session-timer-row";
     timerRow.append(totalTimer, timer);
@@ -570,7 +575,7 @@ export const renderPracticeView = (state, actions, nowMs) => {
     primaryActions.append(submit, next);
     controls.append(previous, primaryActions);
     questionCard.append(controls);
-    questionCard.append(makeShortcutLegend(hasReachedReviewPoint));
+    questionCard.append(makeShortcutLegend(hasReachedReviewPoint, hasPeriodicTable));
     if (showFeedback) {
         const explanation = document.createElement("section");
         explanation.className = `explanation-panel ${questionState.isCorrect ? "is-correct" : "is-incorrect"}`;
@@ -595,5 +600,6 @@ export const renderPracticeView = (state, actions, nowMs) => {
     if (navigationPanel) root.append(navigationPanel);
     const finalReviewPanel = makeFinalReviewPanel(activeSession, actions);
     if (finalReviewPanel) root.append(finalReviewPanel);
+    if (state.periodicTableOpen && hasPeriodicTable) root.append(renderPeriodicTableModal(actions));
     return root;
 };
