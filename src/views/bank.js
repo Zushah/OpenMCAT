@@ -4,16 +4,12 @@ import { SCIENCE_SKILLS, TOPICS } from "../data/taxonomy.js";
 import { icon } from "../components/icons.js";
 import { createResumeCard } from "../components/resume.js";
 import { getResumableInfo } from "../storage/progress.js";
+import { cb, createElement, appendText } from "../utils.js";
 
-const cb = Chalkboard;
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
 const skillsById = Object.fromEntries(SCIENCE_SKILLS.map((skill) => [skill.id, skill]));
 
-const createElement = (tag, className = "", text = "") => { const element = document.createElement(tag); if (className) element.className = className; if (text) element.textContent = text; return element; };
-
-const appendText = (parent, tag, className, text) => { const element = createElement(tag, className, text); parent.append(element); return element; };
-
-const pct = (value) => Number.isFinite(value) ? `${cb.numb.roundTo(value * 100, 0.1)}%` : "n/a";
+const pctna = (value) => Number.isFinite(value) ? `${cb.numb.roundTo(value * 100, 0.1)}%` : "n/a";
 
 const formatDate = (value) => value ? new Date(value).toLocaleDateString() : "Never";
 
@@ -88,7 +84,7 @@ const renderBankCard = ({ catalog, entry, selectedCount, actions, number }) => {
     const metrics = createElement("div", "question-bank-metrics");
     metrics.append(
         makeMetric("Remaining", `${progress.remainingCount}`),
-        makeMetric("Accuracy", pct(progress.accuracy), `${progress.correctCount} correct`),
+        makeMetric("Accuracy", pctna(progress.accuracy), `${progress.correctCount} correct`),
         makeMetric("Last practiced", formatDate(progress.lastPracticedAt))
     );
     main.append(metrics);

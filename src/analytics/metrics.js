@@ -3,8 +3,7 @@ import { MISTAKE_TYPES, normalizeMistakeTypeIds } from "../data/mistakes.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
-
-const cb = Chalkboard;
+import { cb, safeNumber, isQuestionBankSession } from "../utils.js";
 
 const DEFAULT_ALPHA = 2;
 const DEFAULT_BETA = 2;
@@ -28,8 +27,6 @@ const rangeOptions = new Set(["all", "7d", "30d", "90d"]);
 const timingOptions = new Set(["all", "timed", "untimed"]);
 const reviewOptions = new Set(["all", "immediate", "later"]);
 const sectionOptions = new Set(["all", ...SECTIONS.map((section) => section.id)]);
-
-const safeNumber = (value, fallback = 0) => { const number = Number(value); return Number.isFinite(number) ? number : fallback; };
 
 const constrain = (value, min, max) => cb.numb.constrain(safeNumber(value), [min, max]);
 
@@ -56,8 +53,6 @@ export const getRecordedSessionAiModel = (session) => normalizeAiModelName(sessi
 export const getEffectiveSessionAiModel = (session) => normalizeAiModelName(session?.aiModelOverride) ?? getRecordedSessionAiModel(session);
 
 const getSessionSectionId = (session) => session?.config?.sectionId ?? session?.generatedSession?.session?.sectionId ?? "unknown";
-
-const isQuestionBankSession = (session) => session?.providerMeta?.source === QUESTION_BANK_PROVIDER_ID || session?.generatedSession?.bank?.source === QUESTION_BANK_PROVIDER_ID || session?.generatedSession?.questions?.some((question) => question.bankQuestionId || question.bankId);
 
 const getGeneratedQuestionKeys = (session) => {
     const questions = session?.generatedSession?.questions ?? [];

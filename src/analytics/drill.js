@@ -1,8 +1,7 @@
 import { SECTIONS, getSkillsForSection, getTopicsBySection } from "../data/taxonomy.js";
+import { isObject } from "../utils.js";
 
 const SECTION_IDS = new Set(SECTIONS.map((section) => section.id));
-
-const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
 const getMostMissedId = (missedQuestions, field, validIds) => {
     const counts = new Map();

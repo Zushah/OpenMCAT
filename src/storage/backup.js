@@ -1,4 +1,5 @@
-const cb = Chalkboard;
+import { cb } from "../utils.js";
+
 const BACKUP_REMINDER_KEY = "openmcat_backup_reminder_v1";
 const BACKUP_STATUS_KEY = "openmcat_backup_status_v1";
 const NEVER_REMIND_AT = Number.MAX_SAFE_INTEGER;

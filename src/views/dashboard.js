@@ -10,8 +10,8 @@ import { getEffectiveSessionAiModel, getRecordedSessionAiModel } from "../analyt
 import { compileAnalyticsPrompt } from "../prompts/analytics.js";
 import { getResumableInfo, isReviewableSession } from "../storage/progress.js";
 import { AI_MODEL_CATALOG, AI_MODEL_CATALOG_VALUES, CUSTOM_AI_MODEL_VALUE, MAX_AI_MODEL_NAME_LENGTH } from "../data/models.js";
+import { cb, safeNumber, pct, getQuestionFormat, createElement, appendText, createDialogClose } from "../utils.js";
 
-const cb = Chalkboard;
 const DEFAULT_PAGE_SIZE = 10;
 const COMPACT_PAGE_SIZE = 5;
 const MODEL_USAGE_LEGEND_PAGE_SIZE = 5;
@@ -19,15 +19,11 @@ const PHONE_VIEWPORT_QUERY = "(max-width: 640px)";
 
 const isPhoneViewport = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(PHONE_VIEWPORT_QUERY).matches;
 
-const safeNumber = (value, fallback = 0) => { const number = Number(value); return Number.isFinite(number) ? number : fallback; };
-
 const sectionsById = Object.fromEntries(SECTIONS.map((section) => [section.id, section]));
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
 const skillsById = Object.fromEntries(SCIENCE_SKILLS.map((skill) => [skill.id, skill]));
 const sectionOrder = Object.fromEntries(SECTIONS.map((section, index) => [section.id, index]));
 const skillOrder = Object.fromEntries(SCIENCE_SKILLS.map((skill, index) => [skill.id, index]));
-
-const pct = (value) => `${cb.numb.roundTo((value || 0) * 100, 0.1)}%`;
 
 const pctPoints = (value) => value === null || value === undefined ? "n/a" : `${value >= 0 ? "+" : ""}${cb.numb.roundTo(value * 100, 0.1)} pts`;
 
@@ -145,13 +141,7 @@ const topicSectionId = (topicId, fallback = "bb") => topicsById[topicId]?.sectio
 
 const topicLabelWithSection = (topicId, sectionId = null) => `${rowNameFromId("section", sectionId ?? topicSectionId(topicId))}: ${rowNameFromId("topic", topicId)}`;
 
-const getQuestionFormat = () => "mixed";
-
 const targetSecondsForSection = () => DEFAULT_SECONDS_PER_QUESTION;
-
-const createElement = (tag, className = "", text = "") => { const element = document.createElement(tag); if (className) element.className = className; if (text) element.textContent = text; return element; };
-
-const appendText = (parent, tag, className, text) => { const element = createElement(tag, className, text); parent.append(element); return element; };
 
 const getPaginatedRows = (rows, pages, key, pageSize = DEFAULT_PAGE_SIZE) => {
     const allRows = Array.isArray(rows) ? rows : [];
@@ -354,16 +344,6 @@ const renderDashboardHero = (metrics, actions) => {
     actionsWrap.append(button);
     header.append(copy, actionsWrap);
     return header;
-};
-
-const createDialogClose = (label, onClick) => {
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "btn btn-icon generation-pipeline-close";
-    close.setAttribute("aria-label", label);
-    close.append(icon("close"));
-    close.addEventListener("click", onClick);
-    return close;
 };
 
 const renderAiAnalysisModal = (state, actions) => {

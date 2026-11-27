@@ -22,7 +22,7 @@ const safeDateMs = (value) => {
     return Number.isFinite(ms) ? ms : 0;
 };
 
-const clampQuestionCount = (value, fallback = DEFAULT_QUESTION_BANK_COUNT) => {
+const clampBankQuestionCount = (value, fallback = DEFAULT_QUESTION_BANK_COUNT) => {
     const number = Math.floor(Number(value) || fallback);
     return Math.max(1, Math.min(number, QUESTION_BANK_MAX_COUNT));
 };
@@ -190,7 +190,7 @@ export const groupQuestionBankQuestions = (questions = []) => {
 export const selectNextQuestions = ({ bank, catalog, attempts, questionCount }) => {
     const latestAttempts = getLatestAttemptByQuestionId(attempts ?? [], catalog.id);
     const answeredQuestionIds = new Set(latestAttempts.keys());
-    const targetCount = clampQuestionCount(questionCount, catalog.defaultQuestionCount);
+    const targetCount = clampBankQuestionCount(questionCount, catalog.defaultQuestionCount);
     const remainingGroups = groupQuestionBankQuestions(bank.questions).map((group) => group.questions.filter((question) => !answeredQuestionIds.has(question.id))).filter((remaining) => remaining.length);
     const selected = [];
     for (const remaining of remainingGroups) {
@@ -277,7 +277,7 @@ const prepareQuestionBankSession = ({ entry, attempts = [], questionCount }) => 
             bankId: entry.catalog.id,
             bankSectionId: entry.catalog.sectionId,
             bankVersion: entry.catalog.version,
-            requestedQuestionCount: clampQuestionCount(questionCount, entry.catalog.defaultQuestionCount),
+            requestedQuestionCount: clampBankQuestionCount(questionCount, entry.catalog.defaultQuestionCount),
             selectedQuestionCount: questions.length
         }
     };

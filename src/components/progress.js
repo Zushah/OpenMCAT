@@ -1,4 +1,4 @@
-const cb = Chalkboard;
+import { cb } from "../utils.js";
 
 export const createProgressBar = (value, max, label = "Progress", { className = "" } = {}) => {
     const wrapper = document.createElement("div");

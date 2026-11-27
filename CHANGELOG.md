@@ -2,8 +2,11 @@
 
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
+## 40. [`v1.15.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-27&until=2026-11-27) 2026-11-27
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Centralize shared helper functions
+
 ## 39. [`v1.14.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-26&until=2026-11-26) 2026-11-26
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add custom instructions for generated sessions
+- [`142192d`](https://github.com/Zushah/OpenMCAT/commit/142192d) Add custom instructions for generated sessions
 - [`f106287`](https://github.com/Zushah/OpenMCAT/commit/f106287) Reorganize tests
 
 ## 38. [`v1.13.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-17&until=2026-11-17) 2026-11-17

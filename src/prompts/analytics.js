@@ -1,8 +1,7 @@
 import { MISTAKE_TYPES, getMistakeTypeLabel } from "../data/mistakes.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
-
-const cb = Chalkboard;
+import { cb, safeNumber } from "../utils.js";
 
 const LIMITS = { trendPoints: 30, weakestTopics: 10, weakestSkills: 10, weakestPairs: 20, heatmapRows: 10, heatmapCellsPerRow: 4, recentMisses: 15, recentSessions: 15, insights: 5, mistakeTypes: 12, mistakeBreakdownRows: 10 };
 
@@ -13,8 +12,6 @@ const skillsById = Object.fromEntries(SCIENCE_SKILLS.map((skill) => [skill.id, s
 const ROUND_RATIO = 0.0001;
 const ROUND_SCORE = 0.01;
 const ROUND_INTEGER = 1;
-
-const safeNumber = (value, fallback = 0) => { const number = Number(value); return Number.isFinite(number) ? number : fallback; };
 
 const nullableNumber = (value, fallback = null) => { if (value === null || value === undefined || value === "") return fallback; return safeNumber(value, fallback); };
 

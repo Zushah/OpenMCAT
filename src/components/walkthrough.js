@@ -3,23 +3,11 @@ import { createAiChatShortcuts } from "./chats.js";
 import { AI_AGENT_TOOLS, WALKTHROUGH_VIDEO_WARNING_THRESHOLD, formatList } from "../data/chats.js";
 import { AI_VIDEO_CHECK_PROMPT } from "../prompts/video.js";
 import { copyTextToClipboard } from "./clipboard.js";
-import { icon } from "./icons.js";
 import { buildWalkthroughPayload, compileWalkthroughPrompt, getWalkthroughIncludedQuestionIds, getWalkthroughPassageNumberById, getWalkthroughQuestionStatus } from "../prompts/walkthrough.js";
 import { matchesReviewFilter } from "../storage/progress.js";
+import { createElement, createDialogClose } from "../utils.js";
 
 const STATUS_LABELS = { correct: "Correct", incorrect: "Incorrect", unsubmitted: "Unsubmitted" };
-
-const createElement = (tag, className = "", text = "") => { const element = document.createElement(tag); if (className) element.className = className; if (text) element.textContent = text; return element; };
-
-const createDialogClose = (label, onClick) => {
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "btn btn-icon generation-pipeline-close";
-    close.setAttribute("aria-label", label);
-    close.append(icon("close"));
-    close.addEventListener("click", onClick);
-    return close;
-};
 
 const pluralize = (count, singular, plural = `${singular}s`) => `${count.toLocaleString()} ${count === 1 ? singular : plural}`;
 

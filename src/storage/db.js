@@ -1,3 +1,5 @@
+import { validateRecords } from "../utils.js";
+
 const DATABASE_NAME = "openmcat";
 const DATABASE_VERSION = 1;
 
@@ -46,14 +48,6 @@ const transactionComplete = (transaction) => new Promise((resolve, reject) => {
 
 const abortTransaction = (transaction) => {
     try { transaction.abort(); } catch { }
-};
-
-const isValidRecord = (record) => record && typeof record === "object" && !Array.isArray(record) && typeof record.id === "string" && Boolean(record.id);
-
-const validateRecords = (records, label) => {
-    if (!Array.isArray(records)) throw new TypeError(`${label} must be an array.`);
-    records.forEach((record, index) => { if (!isValidRecord(record)) throw new TypeError(`${label} record ${index + 1} must be an object with a non-empty string id.`); });
-    return records;
 };
 
 const createDatabaseSchema = (request) => {

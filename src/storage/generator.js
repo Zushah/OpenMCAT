@@ -1,5 +1,6 @@
 import { CUSTOM_INSTRUCTIONS_MAX_LENGTH, DEFAULT_CONFIG, DEFAULT_SECONDS_PER_QUESTION, QUESTION_COUNT_LIMITS, REVIEW_MODES, SECONDS_PER_QUESTION_LIMITS, TIMING_MODES } from "../data/defaults.js";
 import { DIFFICULTIES, QUESTION_FORMATS, SECTIONS, getSkillsForSection, getTopicsBySection } from "../data/taxonomy.js";
+import { isObject } from "../utils.js";
 
 export const GENERATOR_OPTIONS_KEY = "openmcat_generator_options_v1";
 
@@ -9,8 +10,6 @@ const DIFFICULTY_IDS = new Set(DIFFICULTIES.map((difficulty) => difficulty.id));
 const FORMAT_IDS = new Set(QUESTION_FORMATS.map((format) => format.id));
 const TIMING_MODE_IDS = new Set(TIMING_MODES.map((mode) => mode.id));
 const REVIEW_MODE_IDS = new Set(REVIEW_MODES.map((mode) => mode.id));
-
-const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 
 const clampInteger = (value, fallback, min, max) => {
     if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return fallback;

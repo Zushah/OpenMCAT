@@ -1,6 +1,6 @@
 import { DEFAULT_DASHBOARD_PAGES, DEFAULT_QUESTION_BANK_COUNTS, state, patchGeneration, resetGenerationState } from "./app.js";
 import { DEFAULT_CONFIG } from "./data/defaults.js";
-import { DEFAULT_QUESTION_BANK_COUNT, QUESTION_BANK_MAX_COUNT, QUESTION_BANK_PROVIDER_ID } from "./data/bank/catalog.js";
+import { DEFAULT_QUESTION_BANK_COUNT, QUESTION_BANK_MAX_COUNT } from "./data/bank/catalog.js";
 import { buildQuestionBankSession, clearQuestionBankCache, loadQuestionBankOverviews } from "./data/bank/loader.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS, getSkillsForSection, getTopicsBySection } from "./data/taxonomy.js";
 import { isValidMistakeTypeId, normalizeMistakeTypeIds } from "./data/mistakes.js";
@@ -23,8 +23,7 @@ import { buildRecommendation } from "./analytics/recommendations.js";
 import { getSelectionHighlightRanges, toggleHighlightRange } from "./components/highlights.js";
 import { showToast } from "./components/toast.js";
 import { WALKTHROUGH_FORMATS, WALKTHROUGH_SCOPES } from "./prompts/walkthrough.js";
-
-const cb = Chalkboard;
+import { cb, isQuestionBankSession } from "./utils.js";
 
 const PROGRESS_SAVE_DEBOUNCE_MS = 400;
 
@@ -35,8 +34,6 @@ const clamp = (value, min, max) => cb.numb.constrain(value, [cb.stat.min([min, m
 const getDefaultTopicsForSection = (sectionId) => getTopicsBySection(sectionId).slice(0, 2).map((topic) => topic.id);
 
 const getDefaultSkillsForSection = (sectionId) => getSkillsForSection(sectionId).map((skill) => skill.id);
-
-const isQuestionBankSession = (activeSession) => activeSession?.providerMeta?.source === QUESTION_BANK_PROVIDER_ID || activeSession?.generatedSession?.bank?.source === QUESTION_BANK_PROVIDER_ID;
 
 const hasReachedSessionReviewPoint = (activeSession) => { const questionCount = activeSession?.generatedSession?.questions?.length ?? 0; return activeSession?.hasReachedFinalQuestion === true || (questionCount > 0 && activeSession.currentQuestionIndex >= questionCount - 1); };
 

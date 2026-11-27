@@ -11,10 +11,7 @@ import { matchesReviewFilter } from "../storage/progress.js";
 import { getEffectiveSessionAiModel } from "../analytics/metrics.js";
 import { DIFFICULTIES } from "../data/taxonomy.js";
 import { renderWalkthroughModal } from "../components/walkthrough.js";
-
-const cb = Chalkboard;
-
-const isQuestionBankSession = (activeSession) => activeSession?.providerMeta?.source === "question_bank" || activeSession?.generatedSession?.bank?.source === "question_bank";
+import { cb, isQuestionBankSession } from "../utils.js";
 
 const summarize = (activeSession) => {
     const questions = activeSession.generatedSession.questions;

@@ -1,8 +1,6 @@
-const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+import { isObject, getQuestions } from "../utils.js";
 
 const getSavedAtMs = (record) => { const savedAt = record?.progress?.savedAt; return typeof savedAt === "string" ? Date.parse(savedAt) : NaN; };
-
-const getQuestions = (record) => Array.isArray(record?.generatedSession?.questions) ? record.generatedSession.questions : [];
 
 const countSubmitted = (questions, questionStateById) => questions.filter((question) => questionStateById?.[question?.id]?.submitted === true).length;
 

@@ -1,10 +1,8 @@
+import { isObject, isText } from "../utils.js";
+
 const SUPPORTED_CHART_TYPES = new Set(["line", "bar", "scatter"]);
 const SUPPORTED_X_SCALE_TYPES = new Set(["category", "linear", "logarithmic"]);
 const SUPPORTED_Y_SCALE_TYPES = new Set(["linear", "logarithmic"]);
-
-const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-
-const isText = (value) => typeof value === "string" && value.trim().length > 0;
 
 const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
 

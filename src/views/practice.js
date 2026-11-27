@@ -6,8 +6,7 @@ import { icon } from "../components/icons.js";
 import { createResumeCard } from "../components/resume.js";
 import { getResumableInfo } from "../storage/progress.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
-
-const cb = Chalkboard;
+import { cb } from "../utils.js";
 
 const LOW_TIME_THRESHOLD_MS = 15000;
 

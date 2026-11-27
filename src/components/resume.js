@@ -1,4 +1,4 @@
-const createElement = (tag, className = "", text = "") => { const element = document.createElement(tag); if (className) element.className = className; if (text) element.textContent = text; return element; };
+import { createElement } from "../utils.js";
 
 const formatSavedAt = (savedAt) => { const date = new Date(savedAt); return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date); };
 

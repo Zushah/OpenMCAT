@@ -3,6 +3,7 @@ import { getMistakeTypeLabel, normalizeMistakeTypeIds } from "../data/mistakes.j
 import { getSectionById, getSkillById, getTopicById } from "../data/taxonomy.js";
 import { matchesReviewFilter } from "../storage/progress.js";
 import { compileWalkthroughVideoPrompt } from "./video.js";
+import { isQuestionBankSession, getQuestions } from "../utils.js";
 
 export const WALKTHROUGH_SCOPES = ["all", "incorrect", "selected"];
 
@@ -18,11 +19,7 @@ const isPresent = (value) => value !== undefined && value !== null && value !== 
 
 const assignStimuli = (target, source) => { ["tables", "charts", "figureDescriptions"].forEach((key) => { if (hasItems(source?.[key])) target[key] = structuredClone(source[key]); }); };
 
-const getQuestions = (sessionLike) => Array.isArray(sessionLike?.generatedSession?.questions) ? sessionLike.generatedSession.questions.filter((question) => question && typeof question.id === "string") : [];
-
 const getQuestionState = (sessionLike, questionId) => sessionLike?.questionStateById?.[questionId] ?? {};
-
-const isQuestionBankSession = (sessionLike) => sessionLike?.providerMeta?.source === "question_bank" || sessionLike?.generatedSession?.bank?.source === "question_bank";
 
 const normalizeScope = (scope) => WALKTHROUGH_SCOPES.includes(scope) ? scope : "all";
 
@@ -43,7 +40,7 @@ export const getWalkthroughQuestionStatus = (questionState) => {
 };
 
 export const getWalkthroughIncludedQuestionIds = (sessionLike, { scope = "all", selectedQuestionIds = [] } = {}) => {
-    const questions = getQuestions(sessionLike);
+    const questions = getQuestions(sessionLike, { requireId: true });
     const normalizedScope = normalizeScope(scope);
     if (normalizedScope === "incorrect") return questions.filter((question) => matchesReviewFilter(getQuestionState(sessionLike, question.id), "incorrect")).map((question) => question.id);
     if (normalizedScope === "selected") {
@@ -116,7 +113,7 @@ const buildQuestionEntry = (question, number, questionState, passageLabel) => {
 };
 
 export const buildWalkthroughPayload = (sessionLike, { scope = "all", selectedQuestionIds = [], aiModel = null } = {}) => {
-    const questions = getQuestions(sessionLike);
+    const questions = getQuestions(sessionLike, { requireId: true });
     const passages = Array.isArray(sessionLike?.generatedSession?.passages) ? sessionLike.generatedSession.passages.filter((passage) => passage && typeof passage.id === "string") : [];
     const passagesById = new Map(passages.map((passage) => [passage.id, passage]));
     const passageNumberById = getWalkthroughPassageNumberById(passages, questions);

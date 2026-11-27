@@ -1,12 +1,7 @@
 import { MISTAKE_TYPES, getMistakeTypeLabel } from "../data/mistakes.js";
 import { getSkillsForSection, getTopicsBySection } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
-
-const cb = Chalkboard;
-
-const safeNumber = (value, fallback = 0) => { const number = Number(value); return Number.isFinite(number) ? number : fallback; };
-
-const pct = (value) => `${cb.numb.roundTo((value || 0) * 100, 0.1)}%`;
+import { cb, safeNumber, pct, getQuestionFormat } from "../utils.js";
 
 const msToSeconds = (ms) => Number.isFinite(ms) ? cb.numb.roundTo(ms / 1000, 0.1) : null;
 
@@ -24,8 +19,6 @@ const getDefaultTopicIds = (sectionId, count = 2) => getTopicsBySection(sectionI
 
 const getDefaultSkillIds = (sectionId, count = 2) => getSkillsForSection(sectionId).slice(0, count).map((skill) => skill.id);
 
-const getQuestionFormat = () => "mixed";
-
 const getTargetSeconds = () => DEFAULT_SECONDS_PER_QUESTION;
 
 const getSectionLabel = (sectionsById, sectionId) => sectionsById?.[sectionId]?.shortName ?? sectionId ?? "section";
@@ -36,7 +29,7 @@ const getSkillLabel = (skillsById, skillId) => skillsById?.[skillId]?.shortName 
 
 const getPairAttempts = (pair) => pair.rawCount ?? pair.attempts ?? pair.weightedAttempts ?? 0;
 
-const clampQuestionCount = (value, min = 5, max = 20) => Math.round(cb.numb.constrain(safeNumber(value, min), [min, max]));
+const clampDrillQuestionCount = (value, min = 5, max = 20) => Math.round(cb.numb.constrain(safeNumber(value, min), [min, max]));
 
 const NON_DRILL_DRIVER_MISTAKE_IDS = new Set(["flawed_question", "other"]);
 const MIN_MISTAKE_FOCUS_TAGGED_ATTEMPTS = 2;
@@ -84,7 +77,7 @@ const MISTAKE_DRILL_STRATEGIES = {
         reviewFocus: "After the set, identify whether time was lost reading, calculating, choosing, or second-guessing.",
         configPatch: { timingMode: "timed", secondsPerQuestion: getTargetSeconds(), reviewMode: "later" },
         questionCountAdjustment: 1,
-        applyConfig: (config) => ({ ...config, timingMode: "timed", secondsPerQuestion: getTargetSeconds(config.sectionId), reviewMode: "later", questionCount: clampQuestionCount(safeNumber(config.questionCount, 8) + 1, 5, 15) })
+        applyConfig: (config) => ({ ...config, timingMode: "timed", secondsPerQuestion: getTargetSeconds(config.sectionId), reviewMode: "later", questionCount: clampDrillQuestionCount(safeNumber(config.questionCount, 8) + 1, 5, 15) })
     },
     math_error: {
         label: "Calculation discipline",
@@ -106,7 +99,7 @@ const MISTAKE_DRILL_STRATEGIES = {
         reviewFocus: "Separate evidence-based answer changes from anxiety-based changes, and note what would have justified keeping the first answer.",
         configPatch: { reviewMode: "immediate" },
         questionCountAdjustment: -1,
-        applyConfig: (config) => ({ ...config, reviewMode: "immediate", questionCount: clampQuestionCount(safeNumber(config.questionCount, 6) - 1, 5, 20) })
+        applyConfig: (config) => ({ ...config, reviewMode: "immediate", questionCount: clampDrillQuestionCount(safeNumber(config.questionCount, 6) - 1, 5, 20) })
     }
 };
 
@@ -147,7 +140,7 @@ const buildEvidence = (pair) => ({
 const calculateBaselineQuestionCount = (metrics, timed = false) => {
     const answered = safeNumber(metrics?.totals?.totalQuestionsAnswered, 0);
     const experienceBump = answered >= 80 ? 2 : answered >= 30 ? 1 : 0;
-    return clampQuestionCount((timed ? 9 : 7) + experienceBump, 5, timed ? 15 : 20);
+    return clampDrillQuestionCount((timed ? 9 : 7) + experienceBump, 5, timed ? 15 : 20);
 };
 
 const calculateTargetedQuestionCount = ({ pair, metrics, timed = false }) => {
@@ -163,7 +156,7 @@ const calculateTargetedQuestionCount = ({ pair, metrics, timed = false }) => {
     count += mastery < 45 ? 2 : mastery < 65 ? 1 : 0;
     count += timeRatio > 1.25 ? 1 : 0;
     count += pairAttempts >= minAttempts * 4 ? 2 : pairAttempts >= minAttempts * 2 ? 1 : pairAttempts < minAttempts ? -1 : 0;
-    return clampQuestionCount(count, 5, timed ? 15 : 20);
+    return clampDrillQuestionCount(count, 5, timed ? 15 : 20);
 };
 
 const normalizeMistakeProfileRows = ({ rows = [], totalSelections = 0, taggedIncorrectAttemptCount = 0 } = {}) => {
@@ -262,7 +255,7 @@ export const applyMistakeTypeToDrillConfig = (config, mistakeTypeId) => {
     const next = strategy.applyConfig({ ...config });
     return {
         ...next,
-        questionCount: clampQuestionCount(next.questionCount, 5, next.timingMode === "timed" ? 15 : 20),
+        questionCount: clampDrillQuestionCount(next.questionCount, 5, next.timingMode === "timed" ? 15 : 20),
         secondsPerQuestion: next.timingMode === "timed" ? (safeNumber(next.secondsPerQuestion, 0) || getTargetSeconds(next.sectionId)) : null
     };
 };

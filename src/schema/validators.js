@@ -1,9 +1,8 @@
 import { PRACTICE_SCHEMA_VERSION, SUPPORTED_PRACTICE_SCHEMA_VERSIONS } from "./practice.js";
 import { validateCharts } from "./charts.js";
+import { isText } from "../utils.js";
 
 const CHOICE_IDS = ["A", "B", "C", "D"];
-
-const isText = (value) => typeof value === "string" && value.trim().length > 0;
 
 const unique = (values) => Array.from(new Set(values));
 

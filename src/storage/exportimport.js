@@ -1,13 +1,10 @@
 import { getAllData, mergeData, replaceData } from "./db.js";
 import { loadSettings, saveSettings } from "./settings.js";
+import { validateRecords } from "../utils.js";
 
 const SUPPORTED_EXPORT_VERSIONS = new Set(["1.0"]);
 const GZIP_MAGIC_BYTES = [0x1f, 0x8b];
 const MAX_BACKUP_CONTENT_BYTES = 256 * 1024 * 1024;
-
-const validateRecords = (records, label) => records.forEach((record, index) => {
-    if (!record || typeof record !== "object" || Array.isArray(record) || typeof record.id !== "string" || !record.id) throw new Error(`${label} record ${index + 1} must be an object with a non-empty string id.`);
-});
 
 const validateImportPayload = (payload, sourceName = "Imported file") => {
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error(`${sourceName} must contain a JSON object.`);
@@ -15,8 +12,8 @@ const validateImportPayload = (payload, sourceName = "Imported file") => {
     if (payload.exportVersion !== undefined && !SUPPORTED_EXPORT_VERSIONS.has(payload.exportVersion)) throw new Error(`${sourceName} uses an unsupported OpenMCAT export version.`);
     if (payload.exportedAt !== undefined && (typeof payload.exportedAt !== "string" || !Number.isFinite(Date.parse(payload.exportedAt)))) throw new Error(`${sourceName} has an invalid export date.`);
     if (!Array.isArray(payload.sessions) || !Array.isArray(payload.attempts)) throw new Error(`${sourceName} must include sessions and attempts arrays.`);
-    validateRecords(payload.sessions, `${sourceName} session`);
-    validateRecords(payload.attempts, `${sourceName} attempt`);
+    validateRecords(payload.sessions, `${sourceName} session`, Error);
+    validateRecords(payload.attempts, `${sourceName} attempt`, Error);
     return payload;
 };
 
