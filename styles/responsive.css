@@ -661,8 +661,13 @@
         border-color: var(--accent);
     }
 
-    .btn-tool kbd, .practice-shortcuts {
+    .btn-tool kbd, .shortcuts-trigger {
         display: none;
+    }
+
+    .shortcuts-row {
+        grid-template-columns: 7.25rem minmax(0, 1fr);
+        gap: 12px;
     }
 
     .periodic-table-panel .generation-pipeline-top {

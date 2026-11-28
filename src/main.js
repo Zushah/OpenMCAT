@@ -111,6 +111,7 @@ const handleRouteFromLocation = () => {
     if (nextRoute !== "settings") state.settingsDataConfirmation = null;
     if (nextRoute !== "review" || reviewSessionChanged) state.walkthrough = null;
     state.periodicTableOpen = false;
+    state.shortcutsOpen = false;
     actions.syncTimerForRouteChange(state.route, nextRoute);
     state.route = nextRoute;
     return true;
@@ -141,12 +142,16 @@ const setupKeyboardShortcuts = () => {
         if (event.shiftKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
         if (event.key === "Enter" && event.target instanceof HTMLElement && event.target.closest("button, a[href], summary, [role=\"button\"]")) return;
         if (state.periodicTableOpen && (state.route === "practice" || state.route === "review")) { if (event.key.toLowerCase() === "p") { actions.togglePeriodicTable(); event.preventDefault(); } return; }
+        if (state.shortcutsOpen && (state.route === "practice" || state.route === "review")) { if (event.key === "?") { actions.toggleShortcuts(); event.preventDefault(); } return; }
         if (state.route === "practice" && state.activeSession && !state.activeSession.completedAt) {
             if (state.activeSession.navigationOpen || state.activeSession.finalReviewOpen) return;
             const key = event.key.toLowerCase();
             const questionCount = state.activeSession.generatedSession?.questions?.length ?? 0;
             const hasReachedReviewPoint = state.activeSession.hasReachedFinalQuestion === true || (questionCount > 0 && state.activeSession.currentQuestionIndex + 1 >= questionCount);
-            if (["a", "b", "c", "d"].includes(key)) {
+            if (event.key === "?") {
+                actions.toggleShortcuts();
+                event.preventDefault();
+            } else if (["a", "b", "c", "d"].includes(key)) {
                 actions.selectChoice(key.toUpperCase());
                 event.preventDefault();
             } else if (["1", "2", "3", "4", "5"].includes(key)) {
@@ -183,7 +188,10 @@ const setupKeyboardShortcuts = () => {
         }
         if (state.route === "review" && state.activeSession) {
             if (state.walkthrough) return;
-            if (event.key === "ArrowLeft") {
+            if (event.key === "?") {
+                actions.toggleShortcuts();
+                event.preventDefault();
+            } else if (event.key === "ArrowLeft") {
                 actions.stepReviewQuestion(-1);
                 event.preventDefault();
             } else if (event.key === "ArrowRight") {

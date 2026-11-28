@@ -7,6 +7,7 @@ import { createResumeCard } from "../components/resume.js";
 import { getResumableInfo } from "../storage/progress.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { isPeriodicTableSession, renderPeriodicTableModal } from "../components/periodic.js";
+import { createShortcutsButton, renderShortcutsModal } from "../components/shortcuts.js";
 import { cb } from "../utils.js";
 
 const LOW_TIME_THRESHOLD_MS = 15000;
@@ -331,37 +332,6 @@ const makeToolButton = ({ label, key, onClick, pressed = null, title = "" }) => 
     return button;
 };
 
-const makeShortcutLegend = (hasReachedReviewPoint, hasPeriodicTable) => {
-    const hint = document.createElement("p");
-    hint.className = "tiny practice-shortcuts";
-    const lead = document.createElement("span");
-    lead.textContent = "Shortcuts";
-    hint.append(lead);
-    const groups = [
-        [["A", "B", "C", "D"], "select"],
-        [["1-5"], "confidence"],
-        [["Enter"], "submit"],
-        [["←", "→"], "navigate"],
-        hasReachedReviewPoint ? [["R"], "review"] : [["N"], "navigation"],
-        [["F"], "flag"],
-        [["H"], "highlight"],
-        [["S"], "strikethrough"],
-        ...(hasPeriodicTable ? [[["P"], "periodic table"]] : [])
-    ];
-    groups.forEach(([keys, action]) => {
-        const group = document.createElement("span");
-        keys.forEach((key) => group.append(makeKbd(key)));
-        group.append(document.createTextNode(` ${action}`));
-        hint.append(group);
-    });
-    const spoken = document.createElement("span");
-    spoken.className = "visually-hidden";
-    spoken.textContent = `Shortcuts: A/B/C/D select, 1/2/3/4/5 confidence, Enter submit, Left/Right navigate, ${hasReachedReviewPoint ? "R review" : "N navigation"}, F flag, H highlight, S strikethrough${hasPeriodicTable ? ", P periodic table" : ""}.`;
-    Array.from(hint.children).forEach((child) => child.setAttribute("aria-hidden", "true"));
-    hint.append(spoken);
-    return hint;
-};
-
 const makeProgressText = (index, total, counts) => {
     const text = document.createElement("p");
     text.className = "tiny session-progress-text";
@@ -575,7 +545,7 @@ export const renderPracticeView = (state, actions, nowMs) => {
     primaryActions.append(submit, next);
     controls.append(previous, primaryActions);
     questionCard.append(controls);
-    questionCard.append(makeShortcutLegend(hasReachedReviewPoint, hasPeriodicTable));
+    questionCard.append(createShortcutsButton(() => actions.toggleShortcuts()));
     if (showFeedback) {
         const explanation = document.createElement("section");
         explanation.className = `explanation-panel ${questionState.isCorrect ? "is-correct" : "is-incorrect"}`;
@@ -601,5 +571,6 @@ export const renderPracticeView = (state, actions, nowMs) => {
     const finalReviewPanel = makeFinalReviewPanel(activeSession, actions);
     if (finalReviewPanel) root.append(finalReviewPanel);
     if (state.periodicTableOpen && hasPeriodicTable) root.append(renderPeriodicTableModal(actions));
+    if (state.shortcutsOpen) root.append(renderShortcutsModal(actions, "practice", { hasReachedReviewPoint, hasPeriodicTable }));
     return root;
 };

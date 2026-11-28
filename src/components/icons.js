@@ -12,7 +12,8 @@ const ICON_PATHS = {
     plus: '<path d="M8 2.5v11M2.5 8h11"/>',
     check: '<path d="M3 8.5l3 3 7-7"/>',
     alert: '<path d="M8 2.2l6.3 11.3H1.7z"/><path d="M8 6.5v3.2"/><path d="M8 11.4v.4"/>',
-    info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.2v4.3"/><path d="M8 4.7v.4"/>'
+    info: '<circle cx="8" cy="8" r="6"/><path d="M8 7.2v4.3"/><path d="M8 4.7v.4"/>',
+    keyboard: '<path d="M1.5 3.5h13v9h-13z"/><path d="M4.25 6.5h.01M6.75 6.5h.01M9.25 6.5h.01M11.75 6.5h.01"/><path d="M5.25 9.5h5.5"/>'
 };
 
 const escapeAttribute = (value) => String(value).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");

@@ -1275,19 +1275,21 @@
     font-size: 15px;
 }
 
-.practice-shortcuts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px 14px;
-    font-size: 12px;
+.btn.shortcuts-trigger {
+    align-self: flex-start;
+    gap: 6px;
+    min-height: 28px;
+    font-size: 13px;
     color: var(--muted);
 }
 
-.practice-shortcuts > span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+.btn.shortcuts-trigger:hover:not(:disabled) {
+    color: var(--ink);
+}
+
+.shortcuts-trigger .icon {
+    width: 16px;
+    height: 16px;
 }
 
 .practice-ai-note {

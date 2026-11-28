@@ -1062,6 +1062,45 @@ dialog.text-modal form {
     gap: 16px;
 }
 
+.generation-pipeline-panel.shortcuts-panel {
+    width: min(480px, 100%);
+}
+
+.shortcuts-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+}
+
+.shortcuts-row {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+    padding: 9px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.shortcuts-row:first-child {
+    border-top: 0;
+}
+
+.shortcuts-row:last-child {
+    border-bottom: 1px solid var(--rule);
+}
+
+.shortcuts-kbds {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.shortcuts-row dd {
+    margin: 0;
+    font-size: 15px;
+    color: var(--ink);
+}
+
 .generation-pipeline-panel.periodic-table-panel {
     width: min(1040px, 100%);
 }

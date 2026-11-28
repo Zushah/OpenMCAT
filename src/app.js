@@ -42,6 +42,7 @@ export const state = {
     settingsDataConfirmation: null,
     walkthrough: null,
     periodicTableOpen: false,
+    shortcutsOpen: false,
     dashboard: {
         filters: { ...DEFAULT_DASHBOARD_FILTERS },
         pages: { ...DEFAULT_DASHBOARD_PAGES },

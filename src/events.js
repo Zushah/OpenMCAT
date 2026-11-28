@@ -1075,10 +1075,32 @@ export const createActions = ({ render, applyTheme }) => {
 
     const focusMainContent = () => document.getElementById("main-content")?.focus({ preventScroll: true });
 
+    const toggleShortcuts = () => {
+        if (state.shortcutsOpen) { closeShortcuts(); return; }
+        const active = state.activeSession;
+        if (!active || state.periodicTableOpen) return;
+        if (state.route === "practice" && (active.completedAt || active.navigationOpen || active.finalReviewOpen)) return;
+        if (state.route === "review" && (!active.completedAt || state.walkthrough)) return;
+        if (state.route !== "practice" && state.route !== "review") return;
+        state.shortcutsOpen = true;
+        render();
+        requestAnimationFrame(() => document.getElementById("shortcuts-heading")?.focus({ preventScroll: true }));
+    };
+
+    const closeShortcuts = () => {
+        if (!state.shortcutsOpen) return;
+        state.shortcutsOpen = false;
+        render();
+        const trigger = document.querySelector("[data-shortcuts-trigger]");
+        if (trigger && trigger.getClientRects().length) trigger.focus({ preventScroll: true });
+        else focusMainContent();
+    };
+
     const closeTopmostDialog = () => {
         const route = state.route;
         const active = state.activeSession;
         const dialogs = [
+            [(route === "practice" || route === "review") && state.shortcutsOpen, closeShortcuts],
             [(route === "practice" || route === "review") && state.periodicTableOpen, closePeriodicTable],
             [route === "review" && Boolean(state.walkthrough), closeWalkthrough],
             [route === "dashboard" && Boolean(state.dashboard.modelCorrection), () => { closeDashboardModelCorrection(); focusMainContent(); }],
@@ -1414,6 +1436,8 @@ export const createActions = ({ render, applyTheme }) => {
         closeTopmostDialog,
         togglePeriodicTable,
         closePeriodicTable,
+        toggleShortcuts,
+        closeShortcuts,
         setWalkthroughFormat,
         setWalkthroughScope,
         toggleWalkthroughQuestion,

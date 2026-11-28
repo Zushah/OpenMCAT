@@ -12,6 +12,7 @@ import { getEffectiveSessionAiModel } from "../analytics/metrics.js";
 import { DIFFICULTIES } from "../data/taxonomy.js";
 import { renderWalkthroughModal } from "../components/walkthrough.js";
 import { createPeriodicTableButton, isPeriodicTableSession, renderPeriodicTableModal } from "../components/periodic.js";
+import { createShortcutsButton, renderShortcutsModal } from "../components/shortcuts.js";
 import { cb, isQuestionBankSession } from "../utils.js";
 
 const summarize = (activeSession) => {
@@ -299,10 +300,7 @@ export const renderReviewView = (state, actions) => {
         makeFilterButton("Incorrect only", "incorrect", activeSession.reviewFilter, () => actions.setReviewFilter("incorrect")),
         makeFilterButton("Flagged only", "flagged", activeSession.reviewFilter, () => actions.setReviewFilter("flagged"))
     );
-    const navHint = document.createElement("p");
-    navHint.className = "tiny";
-    navHint.textContent = "Review shortcuts: Left/Right arrows move focus.";
-    controls.append(filters, navHint);
+    controls.append(filters, createShortcutsButton(() => actions.toggleShortcuts()));
     const hasPeriodicTable = isPeriodicTableSession(activeSession);
     if (hasPeriodicTable) controls.append(createPeriodicTableButton(() => actions.togglePeriodicTable()));
     root.append(controls);
@@ -363,6 +361,7 @@ export const renderReviewView = (state, actions) => {
     const walkthroughModal = renderWalkthroughModal(state, actions);
     if (walkthroughModal) root.append(walkthroughModal);
     if (state.periodicTableOpen && hasPeriodicTable) root.append(renderPeriodicTableModal(actions));
+    if (state.shortcutsOpen) root.append(renderShortcutsModal(actions, "review", { hasPeriodicTable }));
     syncMistakeTypePanelHeights(root);
     return root;
 };
