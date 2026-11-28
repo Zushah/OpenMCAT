@@ -870,6 +870,16 @@
         justify-content: flex-start;
     }
 
+    .dashboard-activity {
+        gap: 12px;
+        padding-bottom: 20px;
+    }
+
+    .activity-calendar {
+        --activity-cell: 13px;
+        gap: 3px;
+    }
+
     .dashboard-filters {
         position: static;
     }

@@ -47,7 +47,8 @@ export const state = {
         pages: { ...DEFAULT_DASHBOARD_PAGES },
         aiAnalysisOpen: false,
         backupReminderOpen: false,
-        modelCorrection: null
+        modelCorrection: null,
+        activityYear: null
     },
     questionBank: {
         loading: false,

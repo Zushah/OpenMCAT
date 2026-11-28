@@ -35,6 +35,11 @@
     --chart-9: #C0B8A6;
     --chart-10: #928B7C;
     --chart-11: #6F6A5E;
+    --activity-0: #24221C;
+    --activity-1: #2A4733;
+    --activity-2: #3E6F4F;
+    --activity-3: #659D77;
+    --activity-4: #A6D3B2;
     --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6L8 10.5 12.5 6' fill='none' stroke='%23C0B8A6' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
 }
 
@@ -75,6 +80,11 @@
     --chart-9: #4A4336;
     --chart-10: #6B6353;
     --chart-11: #8C8372;
+    --activity-0: #E5DDC9;
+    --activity-1: #BBD3BF;
+    --activity-2: #82AF90;
+    --activity-3: #4A8862;
+    --activity-4: #24583A;
     --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6L8 10.5 12.5 6' fill='none' stroke='%234A4336' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
 }
 
@@ -116,6 +126,11 @@
         --chart-9: #4A4336;
         --chart-10: #6B6353;
         --chart-11: #8C8372;
+    --activity-0: #E5DDC9;
+    --activity-1: #BBD3BF;
+    --activity-2: #82AF90;
+    --activity-3: #4A8862;
+    --activity-4: #24583A;
     --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6L8 10.5 12.5 6' fill='none' stroke='%234A4336' stroke-width='1.5' stroke-linecap='square'/%3E%3C/svg%3E");
     }
 }

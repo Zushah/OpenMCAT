@@ -12,6 +12,14 @@ export const safeNumber = (value, fallback = 0) => {
     return Number.isFinite(number) ? number : fallback;
 };
 
+export const getDateKey = (ms) => {
+    if (!Number.isFinite(ms) || ms <= 0) return "unknown";
+    const date = new Date(ms);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${month}-${day}`;
+};
+
 export const pct = (value) => `${cb.numb.roundTo((value || 0) * 100, 0.1)}%`;
 
 export const getQuestionFormat = () => "mixed";

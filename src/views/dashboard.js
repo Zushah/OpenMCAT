@@ -6,6 +6,7 @@ import { icon } from "../components/icons.js";
 import { createStatCard } from "../components/stats.js";
 import { formatDurationMs } from "../components/timer.js";
 import { applyMistakeTypeToDrillConfig } from "../analytics/recommendations.js";
+import { buildActivityCalendar } from "../analytics/activity.js";
 import { getEffectiveSessionAiModel, getRecordedSessionAiModel } from "../analytics/metrics.js";
 import { compileAnalyticsPrompt } from "../prompts/analytics.js";
 import { getResumableInfo, isReviewableSession } from "../storage/progress.js";
@@ -344,6 +345,83 @@ const renderDashboardHero = (metrics, actions) => {
     actionsWrap.append(button);
     header.append(copy, actionsWrap);
     return header;
+};
+
+const ACTIVITY_WEEKDAY_LABELS = [[1, "Mon"], [3, "Wed"], [5, "Fri"]];
+
+const renderActivityYearButtons = (calendar, actions) => {
+    const group = createElement("div", "segment dashboard-activity-years");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Activity year");
+    calendar.years.forEach((year) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = String(year);
+        const selected = year === calendar.year;
+        button.setAttribute("aria-pressed", selected ? "true" : "false");
+        button.addEventListener("click", () => { if (!selected) actions.setActivityYear(year); });
+        group.append(button);
+    });
+    return group;
+};
+
+const renderActivityLegend = () => {
+    const legend = createElement("div", "dashboard-activity-legend");
+    legend.setAttribute("aria-hidden", "true");
+    appendText(legend, "span", "", "Less");
+    [0, 1, 2, 3, 4].forEach((level) => legend.append(createElement("span", `activity-day is-level-${level}`)));
+    appendText(legend, "span", "", "More");
+    return legend;
+};
+
+const renderActivityCalendar = (attempts, state, actions) => {
+    const calendar = buildActivityCalendar(attempts, { year: state.dashboard?.activityYear, now: Date.now() });
+    if (!calendar.years.length) return null;
+    const panel = createElement("section", "dashboard-activity frame");
+    panel.setAttribute("aria-label", "Activity");
+    const scroller = createElement("div", "table-wrap dashboard-activity-scroll");
+    scroller.dataset.scrollKey = `activity-calendar:${calendar.year}`;
+    const grid = createElement("div", "activity-calendar");
+    grid.setAttribute("role", "group");
+    grid.setAttribute("aria-label", `Answered questions per day in ${calendar.year}`);
+    grid.style.setProperty("--activity-weeks", String(calendar.weeks.length));
+    calendar.monthLabels.forEach(({ label, column }) => {
+        const month = createElement("span", "activity-month", label);
+        month.setAttribute("aria-hidden", "true");
+        month.style.gridColumn = String(column + 2);
+        grid.append(month);
+    });
+    ACTIVITY_WEEKDAY_LABELS.forEach(([weekday, label]) => {
+        const day = createElement("span", "activity-weekday", label);
+        day.setAttribute("aria-hidden", "true");
+        day.style.gridRow = String(weekday + 2);
+        grid.append(day);
+    });
+    calendar.weeks.forEach((week, column) => week.forEach((day, weekday) => {
+        if (!day) return;
+        const cell = createElement("span", day.isFuture ? "activity-day is-future" : `activity-day is-level-${day.level}`);
+        cell.style.gridColumn = String(column + 2);
+        cell.style.gridRow = String(weekday + 2);
+        cell.dataset.date = day.key;
+        if (day.isFuture) cell.setAttribute("aria-hidden", "true");
+        else {
+            cell.setAttribute("role", "img");
+            cell.setAttribute("aria-label", day.label);
+            cell.title = day.label;
+        }
+        if (day.isToday) {
+            cell.classList.add("is-today");
+            cell.dataset.scrollAnchor = "";
+            scroller.dataset.scrollInitial = "anchor";
+        }
+        grid.append(cell);
+    }));
+    scroller.append(grid);
+    const body = createElement("div", "dashboard-activity-body");
+    if (calendar.years.length > 1) body.append(renderActivityYearButtons(calendar, actions));
+    body.append(scroller, renderActivityLegend());
+    panel.append(body);
+    return panel;
 };
 
 const renderAiAnalysisModal = (state, actions) => {
@@ -1638,6 +1716,8 @@ export const renderDashboardView = (state, actions) => {
     const pages = state.dashboard?.pages ?? {};
     root.append(renderDashboardHero(metrics, actions));
     if (!metrics || !metrics.totals.totalAttemptsStored) { root.append(renderEmptyState(actions, false)); appendDashboardModals(root, state, actions); return root; }
+    const activity = renderActivityCalendar(analytics.attempts, state, actions);
+    if (activity) root.append(activity);
     root.append(renderFilterBar(filters, actions));
     if (!metrics.totals.totalQuestionsAnswered) { root.append(renderEmptyState(actions, filtersAreActive(filters))); appendDashboardModals(root, state, actions); return root; }
     const body = createElement("div", "dashboard-body frame");

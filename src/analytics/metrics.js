@@ -3,7 +3,7 @@ import { MISTAKE_TYPES, normalizeMistakeTypeIds } from "../data/mistakes.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
-import { cb, safeNumber, isQuestionBankSession } from "../utils.js";
+import { cb, safeNumber, isQuestionBankSession, getDateKey } from "../utils.js";
 
 const DEFAULT_ALPHA = 2;
 const DEFAULT_BETA = 2;
@@ -37,8 +37,6 @@ const mean = (values) => values.length ? cb.stat.mean(values) : 0;
 const dateMs = (value, fallback = 0) => { const parsed = new Date(value ?? "").getTime(); return Number.isFinite(parsed) ? parsed : fallback; };
 
 const toIsoOrNull = (value) => { const parsed = dateMs(value, NaN); return Number.isFinite(parsed) ? new Date(parsed).toISOString() : null; };
-
-const getDateKey = (ms) => { if (!Number.isFinite(ms) || ms <= 0) return "unknown"; const date = new Date(ms); const month = String(date.getMonth() + 1).padStart(2, "0"); const day = String(date.getDate()).padStart(2, "0"); return `${date.getFullYear()}-${month}-${day}`; };
 
 const uniqueValues = (values) => Array.from(new Set((values ?? []).filter(Boolean)));
 

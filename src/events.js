@@ -250,6 +250,11 @@ export const createActions = ({ render, applyTheme }) => {
         render();
     };
 
+    const setActivityYear = (year) => {
+        state.dashboard.activityYear = Number(year);
+        render();
+    };
+
     const openDashboardAiAnalysis = () => {
         if (!state.analytics?.metrics?.totals?.totalQuestionsAnswered) {
             state.dashboard.aiAnalysisOpen = false;
@@ -1427,6 +1432,7 @@ export const createActions = ({ render, applyTheme }) => {
         refreshVisibleBackupDataSize,
         updateDashboardFilters,
         resetDashboardFilters,
+        setActivityYear,
         setDashboardPage,
         openDashboardAiAnalysis,
         closeDashboardAiAnalysis,

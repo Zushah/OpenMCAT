@@ -58,6 +58,15 @@ const restoreScrollPositions = (positions) => {
     });
 };
 
+const applyInitialScrollPositions = (positions) => {
+    mainElement.querySelectorAll("[data-scroll-key][data-scroll-initial=\"anchor\"]").forEach((element) => {
+        if (positions.has(element.dataset.scrollKey)) return;
+        const anchor = element.querySelector("[data-scroll-anchor]");
+        if (!anchor || element.scrollWidth <= element.clientWidth) return;
+        element.scrollLeft = Math.max(0, anchor.getBoundingClientRect().right - element.getBoundingClientRect().left + element.scrollLeft - element.clientWidth + 40);
+    });
+};
+
 const render = () => {
     const routeKey = state.storageError ? "error" : state.route;
     const routeChanged = routeKey !== lastRenderedRoute;
@@ -85,6 +94,7 @@ const render = () => {
     else view = renderAboutView();
     mainElement.append(view);
     restoreScrollPositions(scrollPositions);
+    applyInitialScrollPositions(scrollPositions);
     enhanceScrollWrappers(mainElement);
     actions.refreshVisibleBackupDataSize();
 };

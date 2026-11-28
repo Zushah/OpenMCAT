@@ -2053,6 +2053,115 @@
     font-weight: 700;
 }
 
+.dashboard-activity {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 28px;
+}
+
+.dashboard-activity-years {
+    align-self: center;
+    justify-content: center;
+}
+
+.dashboard-activity-years button {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.dashboard-activity-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
+}
+
+.dashboard-activity-scroll {
+    align-self: stretch;
+    padding-bottom: 4px;
+}
+
+.activity-calendar {
+    --activity-cell: 15px;
+    display: grid;
+    grid-template-columns: auto repeat(var(--activity-weeks, 53), var(--activity-cell));
+    grid-template-rows: auto repeat(7, var(--activity-cell));
+    gap: 4px;
+    width: max-content;
+}
+
+.activity-month, .activity-weekday {
+    font-size: 12px;
+    line-height: 1;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.activity-month {
+    grid-row: 1;
+    padding-bottom: 4px;
+}
+
+.activity-weekday {
+    grid-column: 1;
+    align-self: center;
+    padding-right: 6px;
+}
+
+.activity-day {
+    display: block;
+    width: var(--activity-cell, 15px);
+    height: var(--activity-cell, 15px);
+    border-radius: 2px;
+    background: var(--activity-0);
+}
+
+.activity-day.is-level-1 {
+    background: var(--activity-1);
+}
+
+.activity-day.is-level-2 {
+    background: var(--activity-2);
+}
+
+.activity-day.is-level-3 {
+    background: var(--activity-3);
+}
+
+.activity-day.is-level-4 {
+    background: var(--activity-4);
+}
+
+.activity-day.is-future {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--rule);
+}
+
+.dashboard-activity-legend {
+    display: flex;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.dashboard-activity-legend .activity-day {
+    --activity-cell: 12px;
+}
+
+.dashboard-activity-legend > span:first-child {
+    margin-right: 4px;
+}
+
+.dashboard-activity-legend > span:last-child {
+    margin-left: 4px;
+}
+
 .dashboard-filters {
     position: sticky;
     top: 0;
