@@ -1,14 +1,17 @@
-# OpenMCAT
-
-Free MCAT practice and analytics powered by your AI chat.
+<p align="center">
+    <a href="https://github.com/Zushah/OpenMCAT">
+        <img alt="OpenMCAT logo" src="./assets/logo.svg" width="25%">
+    </a>
+</p>
+<h1 align="center"><strong>OpenMCAT</strong></h1>
+<p align="center"><a href="https://zushah.github.io/OpenMCAT">https://zushah.github.io/OpenMCAT</a><br>Free precise practice and actionable analytics for the MCAT powered by your AI chat.</p><br>
 
 ## Workflow
 
-1. Choose a pregenerated question bank or configure a targeted practice session by section, topics, skills, difficulty, format, review mode, and timing.
-2. Start a question-bank session immediately or use the generation pipeline to create a new practice session.
-3. Session is validated before practice starts.
-4. Submit answers in immediate or later review mode, with optional question flagging and navigation.
-5. Review explanations and see analytics in the dashboard.
+1. Start a session from a pregenerated question bank, or configure a targeted session and generate it with your AI chat.
+2. Practice with exam-style tools like highlighting, strikethrough, flagging, and navigation, with progress saved as you go.
+3. Review explanations and your mistakes, with optional AI walkthroughs.
+4. Track your performance on the analytics dashboard and get recommendations for what to practice next.
 
 ## Practice sources
 
@@ -28,7 +31,7 @@ Use the generation pipeline when you want a targeted custom drill:
 
 ## Privacy
 
-No accounts, no telemetry, no server-side storage, and all study data is local in the browser.
+No accounts, no telemetry, no server-side storage, and all study data is local in the browser. Back it up, restore it, or merge it with downloadable files.
 
 ## Disclaimer
 
