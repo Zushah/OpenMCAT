@@ -434,7 +434,7 @@ const FIELD_DESCRIPTIONS = {
     rawQuestionCount: "Unweighted number of attempted questions that touched the row, when available.",
     accuracy: "Raw correct / attempts as a decimal from 0 to 1.",
     smoothedAccuracy: "Bayesian-smoothed accuracy using OpenMCAT's alpha/beta prior so low-volume rows are less extreme.",
-    mastery: "OpenMCAT 0-100 mastery estimate using smoothed accuracy, practice volume, timing penalty, and sometimes topic coverage.",
+    mastery: "OpenMCAT 0-100 mastery estimate. Skill and topic-skill mastery use smoothed accuracy, practice volume, and a timing penalty. Topic, section, and overall mastery are a current estimate computed from the full practice history regardless of the date-range, timing, and review filters: they decay toward the 25% guessing rate without practice, depend on how consistently performance has held up across practice days, and include practice volume and a timing penalty. Section and overall mastery are the attempt-weighted mean of practiced topics' mastery, adjusted for topic coverage. All mastery values are estimates, not measurements.",
     priorityScore: "OpenMCAT 0-100 weakness priority. Higher means more drill-worthy; it combines accuracy weakness, timing pressure, confidence mismatch, and volume.",
     averageElapsedMs: "Average time per question in milliseconds.",
     targetTimeMs: `OpenMCAT target time for the row in milliseconds. Current default is generally ${DEFAULT_SECONDS_PER_QUESTION} seconds per science question.`,

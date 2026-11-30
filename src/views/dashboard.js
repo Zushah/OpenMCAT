@@ -882,7 +882,7 @@ const renderSectionMasteryChart = (metrics) => {
     const valueLabels = rows.map((row) => masteryLabel(row));
     const card = renderChartPanel({
         title: "Section mastery",
-        subtitle: "Mastery is adjusted for accuracy, volume, timing, and topic coverage for each section.",
+        subtitle: "Mastery is a current estimate from your full history. It fades without practice, rewards consistency across days, and is adjusted for volume, timing, and topic coverage.",
         canvasLabel: "Section mastery radar chart",
         tableColumns: ["Section", "Attempts", "Accuracy", "Coverage", "Mastery"],
         tableRows: rows.map((row) => [rowNameFromId("section", row.id), attemptCount(row.attempts), accuracyLabel(row), `${row.coveredTopicCount ?? 0}/${row.totalTopicCount ?? 0}`, masteryLabel(row)]),

@@ -3,6 +3,7 @@ import { MISTAKE_TYPES, normalizeMistakeTypeIds } from "../data/mistakes.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
+import { buildTopicRetention, combineTopicMastery } from "./retention.js";
 import { cb, safeNumber, isQuestionBankSession, getDateKey } from "../utils.js";
 
 const DEFAULT_ALPHA = 2;
@@ -298,6 +299,17 @@ const applyTopicCoverageToSectionRows = (rows, coverageBySection) => rows.map((r
         coveredTopicCount: coverage.coveredTopicCount,
         totalTopicCount: coverage.totalTopicCount,
         mastery: cb.numb.roundTo(row.mastery * coverageMultiplier, 0.01)
+    };
+});
+
+const applyRetentionToSectionRows = (rows, retention, coverageBySection) => rows.map((row) => {
+    const coverageMultiplier = getTopicCoverageMultiplier(coverageBySection[row.id]?.topicCoverageRate ?? 0);
+    const contentMastery = combineTopicMastery(TOPICS.filter((topic) => topic.sectionId === row.id).map((topic) => retention[topic.id]));
+    return {
+        ...row,
+        contentMastery: cb.numb.roundTo(contentMastery, 0.01),
+        topicCoverageMultiplier: cb.numb.roundTo(coverageMultiplier, 0.01),
+        mastery: cb.numb.roundTo(contentMastery * coverageMultiplier, 0.01)
     };
 });
 
@@ -831,7 +843,7 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
     const coveredTopicIds = new Set(answeredAttempts.flatMap((attempt) => attempt.topicIds ?? []).filter((topicId) => validTopicIds.has(topicId)));
     const filteredCoveredTopicIds = new Set(filteredAttempts.flatMap((attempt) => attempt.topicIds ?? []).filter((topicId) => validTopicIds.has(topicId)));
     const masteryTopicIds = normalizedFilters.sectionId === "all" ? validTopicIds : new Set(TOPICS.filter((topic) => topic.sectionId === normalizedFilters.sectionId).map((topic) => topic.id));
-    const masteryCoveredTopicIds = new Set(filteredAttempts.flatMap((attempt) => attempt.topicIds ?? []).filter((topicId) => masteryTopicIds.has(topicId)));
+    const masteryCoveredTopicIds = new Set(answeredAttempts.flatMap((attempt) => attempt.topicIds ?? []).filter((topicId) => masteryTopicIds.has(topicId)));
     const masteryTopicCoverageRate = masteryTopicIds.size ? masteryCoveredTopicIds.size / masteryTopicIds.size : 0;
     const masteryTopicCoverageMultiplier = getTopicCoverageMultiplier(masteryTopicCoverageRate);
     const totalTopicCount = validTopicIds.size;
@@ -848,11 +860,12 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
     const smoothedAccuracy = totalQuestionsAnswered ? (totalCorrect + DEFAULT_ALPHA) / (totalQuestionsAnswered + DEFAULT_ALPHA + DEFAULT_BETA) : 0;
     const averageElapsedMs = elapsedValues.length ? mean(elapsedValues) : 0;
     const averageTargetTimeMs = filteredAttempts.length ? mean(filteredAttempts.map((attempt) => attempt.targetTimeMs).filter(Number.isFinite)) : DEFAULT_TARGET_TIME_MS;
-    const overallMastery = computeMastery({ correct: totalCorrect, attempts: totalQuestionsAnswered, averageTimeMs: averageElapsedMs, targetTimeMs: averageTargetTimeMs });
+    const retention = buildTopicRetention(answeredAttempts);
+    const overallContentMastery = combineTopicMastery(Array.from(masteryTopicIds, (topicId) => retention[topicId]));
     const sectionTopicCoverage = buildSectionTopicCoverage(filteredAttempts);
     const bySectionRaw = aggregateAttempts(filteredAttempts, (attempt) => [{ id: attempt.sectionId, sectionId: attempt.sectionId }], { minAttempts });
-    const bySection = applyTopicCoverageToSectionRows(bySectionRaw, sectionTopicCoverage).sort((a, b) => b.mastery - a.mastery || b.attempts - a.attempts);
-    const byTopic = aggregateAttempts(filteredAttempts, (attempt) => attempt.topicIds.map((topicId) => ({ id: topicId, sectionId: attempt.sectionId })), { minAttempts }).sort((a, b) => b.priorityScore - a.priorityScore || b.attempts - a.attempts);
+    const bySection = applyRetentionToSectionRows(applyTopicCoverageToSectionRows(bySectionRaw, sectionTopicCoverage), retention, buildSectionTopicCoverage(answeredAttempts)).sort((a, b) => b.mastery - a.mastery || b.attempts - a.attempts);
+    const byTopic = aggregateAttempts(filteredAttempts, (attempt) => attempt.topicIds.map((topicId) => ({ id: topicId, sectionId: attempt.sectionId })), { minAttempts }).map((row) => ({ ...row, mastery: retention[row.id]?.mastery ?? row.mastery })).sort((a, b) => b.priorityScore - a.priorityScore || b.attempts - a.attempts);
     const bySkill = aggregateAttempts(filteredAttempts, (attempt) => attempt.skillIds.map((skillId) => ({ id: skillId, sectionId: attempt.sectionId })), { minAttempts }).sort((a, b) => b.priorityScore - a.priorityScore || b.attempts - a.attempts);
     const byDifficulty = aggregateAttempts(filteredAttempts, (attempt) => [{ id: attempt.difficulty }], { minAttempts }).sort((a, b) => ["easy", "medium", "hard", "mixed"].indexOf(a.id) - ["easy", "medium", "hard", "mixed"].indexOf(b.id));
     const byTimingMode = aggregateAttempts(filteredAttempts, (attempt) => [{ id: attempt.timingMode }], { minAttempts });
@@ -874,8 +887,8 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
         totalStoredGeneratedQuestions,
         overallAccuracy: totalQuestionsAnswered ? totalCorrect / totalQuestionsAnswered : 0,
         smoothedAccuracy,
-        mastery: cb.numb.roundTo(overallMastery.mastery * masteryTopicCoverageMultiplier, 0.01),
-        contentMastery: overallMastery.mastery,
+        mastery: cb.numb.roundTo(overallContentMastery * masteryTopicCoverageMultiplier, 0.01),
+        contentMastery: cb.numb.roundTo(overallContentMastery, 0.01),
         topicCoverageMultiplier: cb.numb.roundTo(masteryTopicCoverageMultiplier, 0.01),
         masteryCoveredTopicCount: masteryCoveredTopicIds.size,
         masteryTotalTopicCount: masteryTopicIds.size,
