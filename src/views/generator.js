@@ -6,6 +6,8 @@ import { QUESTION_BANK_TOTAL_QUESTION_COUNT } from "../data/bank/catalog.js";
 import { createResumeCard } from "../components/resume.js";
 import { getResumableInfo } from "../storage/progress.js";
 import { normalizeCustomInstructions } from "../storage/generator.js";
+import { CATEGORY_LABELS, buildDailyPlan } from "../analytics/plan.js";
+import { getDateKey } from "../utils.js";
 
 const CHECK_GLYPH = '<svg width="10" height="8" viewBox="0 0 10 8" aria-hidden="true" focusable="false"><path d="M1 4l3 3 5-6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
@@ -62,6 +64,77 @@ const makeQuestionBankCta = (actions) => {
     const button = makeLabelledButton("btn btn-secondary", "Start session", "arrow-right", () => actions.navigate("bank"));
     panel.append(title, text, button);
     return panel;
+};
+
+let dailyPlanCache = null;
+
+const getDailyPlan = (analytics) => {
+    if (!analytics) return null;
+    const dayKey = getDateKey(Date.now());
+    if (dailyPlanCache?.attempts !== analytics.attempts || dailyPlanCache?.sessions !== analytics.sessions || dailyPlanCache?.dayKey !== dayKey) {
+        dailyPlanCache = { attempts: analytics.attempts, sessions: analytics.sessions, dayKey, plan: buildDailyPlan({ attempts: analytics.attempts ?? [], sessions: analytics.sessions ?? [] }) };
+    }
+    return dailyPlanCache.plan;
+};
+
+const makeDailyPlanBlock = (block, actions) => {
+    const item = document.createElement("li");
+    item.className = `daily-plan-block${block.done ? " is-done" : ""}`;
+    const tag = document.createElement("span");
+    tag.className = `daily-plan-tag is-${block.category}`;
+    const [sizeA = "", sizeB = ""] = Object.values(CATEGORY_LABELS).filter((label) => label !== block.label);
+    tag.dataset.sizeA = sizeA;
+    tag.dataset.sizeB = sizeB;
+    const tagLabel = document.createElement("span");
+    tagLabel.textContent = block.label;
+    tag.append(tagLabel);
+    const copy = document.createElement("div");
+    copy.className = "daily-plan-block-copy";
+    const sectionName = findLabel(SECTIONS, block.sectionId, "shortName");
+    const title = document.createElement("p");
+    title.className = "daily-plan-block-title";
+    title.textContent = `${sectionName} · ${block.questionCount} ${block.questionCount === 1 ? "question" : "questions"}`;
+    const topics = document.createElement("p");
+    topics.className = "daily-plan-topics";
+    topics.textContent = block.topicNames.join(", ");
+    topics.title = block.topicNames.join(", ");
+    copy.append(title, topics);
+    const progress = document.createElement("p");
+    progress.className = "daily-plan-progress";
+    progress.setAttribute("aria-label", `${block.answered} of ${block.questionCount} answered today${block.done ? ", done" : ""}`);
+    progress.textContent = `${block.answered}/${block.questionCount}`;
+    if (block.done) progress.append(icon("check", { size: 14 }));
+    const use = document.createElement("button");
+    use.type = "button";
+    use.className = "btn btn-secondary daily-plan-use";
+    use.textContent = "Use";
+    use.setAttribute("aria-label", `Use ${block.label} block: ${sectionName}, ${block.topicNames.join(", ")}`);
+    use.addEventListener("click", () => actions.applyDailyPlanBlock(block.config));
+    item.append(tag, copy, progress, use);
+    return item;
+};
+
+const makeDailyPlanCard = (plan, actions) => {
+    const card = document.createElement("section");
+    card.className = plan.blocks.length && plan.blocks.every((block) => block.done) ? "daily-plan is-complete" : "daily-plan";
+    card.setAttribute("aria-labelledby", "daily-plan-heading");
+    const header = document.createElement("div");
+    header.className = "daily-plan-header";
+    const heading = document.createElement("h2");
+    heading.id = "daily-plan-heading";
+    heading.textContent = "Today's plan";
+    const subtitle = document.createElement("p");
+    subtitle.className = "daily-plan-subtitle";
+    subtitle.textContent = plan.blocks.length ? `${plan.totalQuestions} questions · ${plan.estimateLabel}` : "Nothing is due today. Every practiced topic is holding up.";
+    header.append(heading, subtitle);
+    card.append(header);
+    if (plan.blocks.length) {
+        const list = document.createElement("ol");
+        list.className = "daily-plan-blocks";
+        plan.blocks.forEach((block) => list.append(makeDailyPlanBlock(block, actions)));
+        card.append(list);
+    }
+    return card;
 };
 
 const makeClause = (number, body, { extraClass = "" } = {}) => {
@@ -417,6 +490,8 @@ export const renderGeneratorView = (state, actions) => {
     root.append(makeHero(actions));
     const resumableInfo = getResumableInfo(state);
     if (resumableInfo) root.append(createResumeCard(resumableInfo, actions));
+    const dailyPlan = state.storageError ? null : getDailyPlan(state.analytics);
+    if (dailyPlan) root.append(makeDailyPlanCard(dailyPlan, actions));
     const config = state.currentConfig;
     const sectionTopics = getTopicsBySection(config.sectionId);
     const sectionSkills = getSkillsForSection(config.sectionId);
@@ -425,6 +500,7 @@ export const renderGeneratorView = (state, actions) => {
     const primary = document.createElement("section");
     primary.className = "generator-main";
     primary.setAttribute("aria-label", "Session generator options");
+    primary.tabIndex = -1;
     primary.append(makeGeneratorHeader(actions), makeSectionPicker(config, actions));
     const topics = makeChecklist({
         title: "Topics",

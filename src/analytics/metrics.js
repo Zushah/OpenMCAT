@@ -833,11 +833,15 @@ const buildDataHealth = (filteredAttempts, bySection, minAttempts, totalStoredAn
     };
 };
 
+export const normalizeAnsweredAttempts = ({ attempts = [], sessions = [] }) => {
+    const sessionIndex = buildSessionIndex(sessions.filter((session) => validSectionIds.has(getSessionSectionId(session))));
+    return attempts.filter((attempt) => Boolean(attempt.selectedChoiceId)).map((attempt) => normalizeAttempt(attempt, sessionIndex)).filter((attempt) => validSectionIds.has(attempt.sectionId)).sort((a, b) => a.answeredAtMs - b.answeredAtMs);
+};
+
 export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) => {
     const normalizedFilters = normalizeDashboardFilters(filters);
     const supportedSessions = sessions.filter((session) => validSectionIds.has(getSessionSectionId(session)));
-    const sessionIndex = buildSessionIndex(supportedSessions);
-    const answeredAttempts = attempts.filter((attempt) => Boolean(attempt.selectedChoiceId)).map((attempt) => normalizeAttempt(attempt, sessionIndex)).filter((attempt) => validSectionIds.has(attempt.sectionId)).sort((a, b) => a.answeredAtMs - b.answeredAtMs);
+    const answeredAttempts = normalizeAnsweredAttempts({ attempts, sessions: supportedSessions });
     const filteredAttempts = filterAttempts(answeredAttempts, normalizedFilters);
     const minAttempts = normalizedFilters.minAttempts;
     const coveredTopicIds = new Set(answeredAttempts.flatMap((attempt) => attempt.topicIds ?? []).filter((topicId) => validTopicIds.has(topicId)));
@@ -860,7 +864,7 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
     const smoothedAccuracy = totalQuestionsAnswered ? (totalCorrect + DEFAULT_ALPHA) / (totalQuestionsAnswered + DEFAULT_ALPHA + DEFAULT_BETA) : 0;
     const averageElapsedMs = elapsedValues.length ? mean(elapsedValues) : 0;
     const averageTargetTimeMs = filteredAttempts.length ? mean(filteredAttempts.map((attempt) => attempt.targetTimeMs).filter(Number.isFinite)) : DEFAULT_TARGET_TIME_MS;
-    const retention = buildTopicRetention(answeredAttempts);
+    const retention = buildTopicRetention(answeredAttempts, { includeEvents: true });
     const overallContentMastery = combineTopicMastery(Array.from(masteryTopicIds, (topicId) => retention[topicId]));
     const sectionTopicCoverage = buildSectionTopicCoverage(filteredAttempts);
     const bySectionRaw = aggregateAttempts(filteredAttempts, (attempt) => [{ id: attempt.sectionId, sectionId: attempt.sectionId }], { minAttempts });
@@ -970,6 +974,7 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
         trends,
         timing,
         weakness,
+        retention,
         models: modelUsage,
         recent,
         insights,

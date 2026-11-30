@@ -442,7 +442,6 @@ export const renderPracticeView = (state, actions, nowMs) => {
     if (passage) grid.append(createPassageCard(passage, { ...(passageMetadata ?? {}), highlightRangesByTargetKey, strikethroughRangesByTargetKey }));
     const questionCard = document.createElement("article");
     questionCard.className = "question-card";
-    questionCard.dataset.scrollKey = `practice-question:${question.id}`;
     questionCard.setAttribute("aria-labelledby", "practice-question-heading");
     const questionHeader = document.createElement("div");
     questionHeader.className = "question-header";

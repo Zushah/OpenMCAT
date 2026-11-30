@@ -3,7 +3,8 @@
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
 ## 42. [`v1.17.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-30&until=2026-11-30) 2026-11-30
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add spaced repetition for topics
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add daily practice plans
+- [`b28484b`](https://github.com/Zushah/OpenMCAT/commit/b28484b) Add spaced repetition for topics
 
 ## 41. [`v1.16.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-28&until=2026-11-28) 2026-11-28
 - [`3f39df3`](https://github.com/Zushah/OpenMCAT/commit/3f39df3) Add keyboard shortcuts popup

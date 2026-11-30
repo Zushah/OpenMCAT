@@ -7,11 +7,12 @@ import { createStatCard } from "../components/stats.js";
 import { formatDurationMs } from "../components/timer.js";
 import { applyMistakeTypeToDrillConfig } from "../analytics/recommendations.js";
 import { buildActivityCalendar } from "../analytics/activity.js";
+import { sampleRetrievability } from "../analytics/retention.js";
 import { getEffectiveSessionAiModel, getRecordedSessionAiModel } from "../analytics/metrics.js";
 import { compileAnalyticsPrompt } from "../prompts/analytics.js";
 import { getResumableInfo, isReviewableSession } from "../storage/progress.js";
 import { AI_MODEL_CATALOG, AI_MODEL_CATALOG_VALUES, CUSTOM_AI_MODEL_VALUE, MAX_AI_MODEL_NAME_LENGTH } from "../data/models.js";
-import { cb, safeNumber, pct, getQuestionFormat, createElement, appendText, createDialogClose } from "../utils.js";
+import { cb, safeNumber, pct, getQuestionFormat, getDateKey, createElement, appendText, createDialogClose } from "../utils.js";
 
 const DEFAULT_PAGE_SIZE = 10;
 const COMPACT_PAGE_SIZE = 5;
@@ -25,6 +26,8 @@ const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
 const skillsById = Object.fromEntries(SCIENCE_SKILLS.map((skill) => [skill.id, skill]));
 const sectionOrder = Object.fromEntries(SECTIONS.map((section, index) => [section.id, index]));
 const skillOrder = Object.fromEntries(SCIENCE_SKILLS.map((skill, index) => [skill.id, index]));
+const topicOrder = Object.fromEntries(TOPICS.map((topic, index) => [topic.id, index]));
+const RETENTION_RANGE_DAYS = { "7d": 7, "30d": 30, "90d": 90 };
 
 const pctPoints = (value) => value === null || value === undefined ? "n/a" : `${value >= 0 ? "+" : ""}${cb.numb.roundTo(value * 100, 0.1)} pts`;
 
@@ -1274,33 +1277,53 @@ const renderTimingChart = (metrics) => {
     });
 };
 
-const renderMistakeTypeTrendChart = (metrics) => {
+const localDayStartMs = (ms, offsetDays = 0) => {
+    const date = new Date(ms);
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offsetDays).getTime();
+};
+
+const RETENTION_FINE_STEP_MS = 6 * 60 * 60 * 1000;
+const RETENTION_FINE_MAX_DAYS = 120;
+
+const buildRetentionTimeline = (metrics) => {
+    const nowMs = Date.now();
+    const sectionId = metrics.filters?.sectionId ?? "all";
+    const topics = Object.values(metrics.retention ?? {}).filter((topic) => topicsById[topic.topicId] && topic.events?.length && (sectionId === "all" || topicsById[topic.topicId].sectionId === sectionId)).sort((a, b) => a.retrievability - b.retrievability || topicOrder[a.topicId] - topicOrder[b.topicId]);
+    if (!topics.length) return { topics, startMs: nowMs, endMs: nowMs, samples: [], ticks: [] };
+    const rangeDays = RETENTION_RANGE_DAYS[metrics.filters?.range];
+    const startMs = rangeDays ? localDayStartMs(nowMs, -(rangeDays - 1)) : localDayStartMs(cb.stat.min(topics.map((topic) => topic.events[0].atMs)));
+    const days = [];
+    for (let index = 0, dayStartMs = startMs; dayStartMs <= nowMs; index++, dayStartMs = localDayStartMs(startMs, index)) days.push(dayStartMs);
+    const fine = days.length <= RETENTION_FINE_MAX_DAYS;
+    const samples = days.flatMap((dayStartMs, index) => {
+        const nextMs = index + 1 < days.length ? days[index + 1] : nowMs;
+        if (!fine) return [dayStartMs];
+        const points = [];
+        for (let atMs = dayStartMs; atMs < nextMs; atMs += RETENTION_FINE_STEP_MS) points.push(atMs);
+        return points;
+    }).concat(nowMs);
+    const tickEvery = Math.max(1, Math.ceil(days.length / (isPhoneViewport() ? 4 : 7)));
+    const ticks = days.filter((_, index) => index % tickEvery === 0);
+    return { topics, startMs, endMs: nowMs, samples, ticks };
+};
+
+const buildRetentionSeries = (topic, { startMs, endMs, samples }) => {
+    const reviewTimes = topic.events.map((event) => event.atMs).filter((atMs) => atMs >= startMs && atMs <= endMs);
+    const times = Array.from(new Set([...samples, ...reviewTimes.flatMap((atMs) => [atMs - 1, atMs])])).sort((a, b) => a - b);
+    return sampleRetrievability(topic, times).map((value, index) => ({ x: times[index], y: value === null ? 0 : cb.numb.roundTo(value * 100, 0.1) }));
+};
+
+const renderTopicRetentionChart = (metrics, actions, pages) => {
     const theme = getChartTheme();
-    const mistakes = metrics.mistakes ?? {};
-    const trend = mistakes.trend ?? {};
-    const rows = Array.isArray(trend.rows) ? trend.rows : [];
-    const activeMistakeTypes = (Array.isArray(trend.activeMistakeTypes) ? trend.activeMistakeTypes : []).filter((type) => safeNumber(type.count, 0) > 0);
-    const incorrectCount = safeNumber(mistakes.incorrectAttemptCount, 0);
-    const totalSelections = safeNumber(trend.totalSelections, safeNumber(mistakes.totalSelections, 0));
-    const table = createAccessibleDataTable(
-        ["Date", "Tagged misses", "Total selections", ...activeMistakeTypes.map((type) => type.label)],
-        rows.map((row) => [
-            row.label ?? row.date,
-            attemptCount(row.taggedIncorrectAttemptCount),
-            attemptCount(row.totalSelections),
-            ...activeMistakeTypes.map((type) => attemptCount(row.countsByType?.[type.id] ?? 0))
-        ])
-    );
-    table.classList.add("mistake-trend-data-table");
-    table.querySelector("table")?.style.setProperty("min-width", `${Math.max(780, 340 + activeMistakeTypes.length * 132)}px`);
-    const { card, canvas } = createChartShell({
-        title: "Mistake types trend",
-        subtitle: "Selected mistake tags over time for incorrect questions in the active dashboard filter. Multiple tags on one question are stacked separately.",
-        canvasLabel: "Mistake types trend stacked area chart",
-        table
-    });
-    if (!rows.length || !activeMistakeTypes.length || !totalSelections) {
-        const empty = createElement("p", "chart-empty-message", incorrectCount ? "No mistake types have been tagged in the active dashboard slice yet." : "No incorrect questions match the active dashboard filters yet.");
+    const timeline = buildRetentionTimeline(metrics);
+    const pageInfo = getPaginatedRows(timeline.topics, pages, "topicRetention", isPhoneViewport() ? 3 : COMPACT_PAGE_SIZE);
+    const rows = pageInfo.rows;
+    const title = "Topic retention";
+    const subtitle = "Estimated retention of each topic over time, from your full history. It fades more slowly as practice stays consistent. Lowest current retention first.";
+    const tableColumns = ["Topic", "Practice days", "Last practiced", "Retention now"];
+    if (!rows.length) {
+        const { card, canvas } = createChartShell({ title, subtitle, canvasLabel: "Topic retention line chart", table: createAccessibleDataTable(tableColumns, []) });
+        const empty = createElement("p", "chart-empty-message", "No practiced topics match the active section filter yet.");
         const wrap = canvas.closest(".chart-canvas-wrap");
         if (wrap) {
             wrap.classList.add("chart-empty-wrap");
@@ -1308,53 +1331,50 @@ const renderMistakeTypeTrendChart = (metrics) => {
         } else canvas.replaceWith(empty);
         return card;
     }
-    const colorsById = getMistakeTypeColors(metrics, theme);
-    const colors = activeMistakeTypes.map((type, index) => colorsById.get(type.id) ?? theme.palette[index % theme.palette.length]);
-    const labels = rows.map((row) => row.label ?? row.date);
-    insertChartLegend(card, canvas, createChartLegend(canvas, activeMistakeTypes.map((type, index) => ({ label: type.label, color: colors[index] }))));
-    queueChartRender(canvas, {
-        type: "line",
-        data: {
-            labels,
-            datasets: activeMistakeTypes.map((type, index) => {
-                const color = colors[index % colors.length];
-                return {
-                    label: type.label,
-                    data: rows.map((row) => safeNumber(row.countsByType?.[type.id], 0)),
-                    borderColor: theme.page,
-                    backgroundColor: chartColorWithAlpha(color, 0.85),
-                    fill: index === 0 ? "origin" : "-1",
-                    tension: 0.28,
-                    pointRadius: 0,
-                    pointHoverRadius: 3,
-                    pointHoverBackgroundColor: color,
-                    borderWidth: 1,
-                    stack: "mistake-types"
-                };
-            })
-        },
-        options: getDefaultChartOptions({
-            interaction: { intersect: false, mode: "index" },
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: (context) => `${context.dataset.label}: ${attemptCount(context.raw)} selection${safeNumber(context.raw, 0) === 1 ? "" : "s"}`,
-                        footer: (items) => {
-                            const index = items?.[0]?.dataIndex ?? -1;
-                            const row = rows[index];
-                            return row ? `Total: ${attemptCount(row.totalSelections)} selected tag${safeNumber(row.totalSelections, 0) === 1 ? "" : "s"}` : "";
+    return renderChartPanel({
+        title,
+        subtitle,
+        canvasLabel: "Topic retention line chart",
+        tableColumns,
+        tableRows: rows.map((topic) => [topicLabelWithSection(topic.topicId), `${topic.reviewCount}`, getDateKey(topic.lastReviewedAtMs), pct(topic.retrievability)]),
+        headerAction: createPaginationControls({ key: "topicRetention", pageInfo, actions }),
+        config: {
+            type: "line",
+            data: {
+                datasets: rows.map((topic, index) => {
+                    const color = theme.palette[index % theme.palette.length];
+                    return {
+                        label: rowNameFromId("topic", topic.topicId),
+                        data: buildRetentionSeries(topic, timeline),
+                        borderColor: color,
+                        backgroundColor: color,
+                        borderWidth: 2,
+                        fill: false,
+                        tension: 0,
+                        pointRadius: 0,
+                        pointHoverRadius: 3,
+                        pointBackgroundColor: color,
+                        pointBorderWidth: 0
+                    };
+                })
+            },
+            options: getDefaultChartOptions({
+                interaction: { intersect: false, mode: "nearest", axis: "x" },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            title: (items) => items?.[0] ? getDateKey(items[0].parsed.x) : "",
+                            label: (context) => `${context.dataset.label}: ${context.parsed.y}%`
                         }
                     }
+                },
+                scales: {
+                    x: chartAxis(theme, { type: "linear", min: timeline.startMs, max: timeline.endMs, grid: { display: false }, afterBuildTicks: (axis) => { axis.ticks = timeline.ticks.map((value) => ({ value })); }, ticks: { maxRotation: 0, autoSkip: false, callback: (value) => getDateKey(value) } }),
+                    y: chartAxis(theme, { min: 0, max: 100, ticks: { stepSize: 25, callback: (value) => `${value}%` } })
                 }
-            },
-            scales: {
-                x: chartAxis(theme, { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, minRotation: 0, autoSkipPadding: 16 } }),
-                y: chartAxis(theme, { stacked: true, min: 0, title: { display: true, text: "Selected mistake tags", color: theme.textSecondary, font: { family: theme.fontSans, size: 11 } }, ticks: { precision: 0 } })
-            }
-        })
+            })
+        }
     });
-    return card;
 };
 
 const renderChartGrid = (metrics, actions, pages) => {
@@ -1367,7 +1387,7 @@ const renderChartGrid = (metrics, actions, pages) => {
         renderConfidenceChart(metrics),
         renderTimingChart(metrics),
         renderMistakeTypeChart(metrics),
-        renderMistakeTypeTrendChart(metrics)
+        renderTopicRetentionChart(metrics, actions, pages)
     );
     return grid;
 };

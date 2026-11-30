@@ -189,26 +189,6 @@
     }
 }
 
-@media (min-width: 1025px) {
-    .session-grid:not(.is-single) > .question-card {
-        position: sticky;
-        top: 0;
-        align-self: start;
-        max-height: 100vh;
-        max-height: 100dvh;
-        padding-top: 2px;
-        padding-bottom: 24px;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        scrollbar-color: var(--rule-2) transparent;
-    }
-
-    .session-grid:not(.is-single) > .question-card .choice-card:focus-visible {
-        outline-offset: -2px;
-    }
-}
-
 @media (max-width: 820px) {
     .site-header-inner, body[data-route="practice"] .site-header-inner {
         flex-direction: column;
@@ -343,6 +323,24 @@
     .resume-card-actions .btn {
         flex: 1 1 0;
         justify-content: center;
+    }
+
+    .daily-plan {
+        margin-bottom: 28px;
+        padding: 16px 16px 6px 18px;
+    }
+
+    .daily-plan-block {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 12px;
+    }
+
+    .daily-plan-tag {
+        grid-column: 1 / -1;
+    }
+
+    .daily-plan-block-copy {
+        grid-column: 1 / -1;
     }
 
     .site-footer {

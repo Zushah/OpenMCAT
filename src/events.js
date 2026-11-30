@@ -213,6 +213,7 @@ export const createActions = ({ render, applyTheme }) => {
         window.scrollTo({ top: 0, left: 0, behavior: "auto" });
         render();
         if (route === "bank") refreshQuestionBank();
+        if (route === "generator") refreshAnalytics().then(() => { if (state.route === "generator") render(); }).catch((error) => console.warn("OpenMCAT: could not refresh today's plan data.", error));
     };
 
     const updateConfig = (patch) => {
@@ -1356,6 +1357,17 @@ export const createActions = ({ render, applyTheme }) => {
         showToast(options.message ?? "Generator prefilled from dashboard analytics.", "success");
     };
 
+    const applyDailyPlanBlock = (config = {}) => {
+        if (!config || typeof config !== "object") return;
+        commitGeneratorConfig(config, { replaceTopicHistory: true });
+        resetGenerationState();
+        render();
+        showToast("Generator prefilled from today's plan.", "success");
+        const options = document.querySelector(".generator-main");
+        options?.focus({ preventScroll: true });
+        options?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
     const applyRecommendation = () => {
         const recommendation = state.analytics?.recommendation;
         if (!recommendation?.config) { showToast("No recommendation ready yet."); return; }
@@ -1468,6 +1480,7 @@ export const createActions = ({ render, applyTheme }) => {
         closeDashboardBackupReminder,
         backupDataFromReminder,
         applyDashboardDrill,
+        applyDailyPlanBlock,
         applyRecommendation,
         resetToNewSession
     };

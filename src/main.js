@@ -124,6 +124,7 @@ const handleBrowserRouteChange = async () => {
     if (state.route === "review") await actions.openReviewFromHash();
     render();
     if (state.route === "bank") actions.refreshQuestionBank();
+    if (state.route === "generator") actions.refreshAnalytics().then(() => { if (state.route === "generator") render(); }).catch((error) => console.warn("OpenMCAT: could not refresh today's plan data.", error));
 };
 
 const shouldIgnoreShortcut = (target) => {

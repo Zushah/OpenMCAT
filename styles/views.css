@@ -424,6 +424,144 @@
     font-size: 14px;
 }
 
+.daily-plan {
+    margin-bottom: 36px;
+    padding: 18px 22px 8px;
+    border-left: 2px solid var(--accent);
+    background: var(--raised);
+}
+
+.daily-plan.is-complete {
+    border-left-color: transparent;
+}
+
+.daily-plan:first-child {
+    margin-top: 36px;
+}
+
+.daily-plan-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    margin-bottom: 10px;
+}
+
+.daily-plan-header h2 {
+    font-size: 22px;
+    font-weight: 500;
+}
+
+.daily-plan-subtitle {
+    font-size: var(--t-small);
+    color: var(--ink-2);
+}
+
+.daily-plan-blocks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.daily-plan-block {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--rule);
+}
+
+.daily-plan-tag {
+    display: inline-grid;
+    justify-items: center;
+    justify-self: start;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+.daily-plan-tag > span, .daily-plan-tag::before, .daily-plan-tag::after {
+    grid-area: 1 / 1;
+}
+
+.daily-plan-tag::before {
+    content: attr(data-size-a);
+    visibility: hidden;
+}
+
+.daily-plan-tag::after {
+    content: attr(data-size-b);
+    visibility: hidden;
+}
+
+.daily-plan-tag.is-weak {
+    color: var(--danger);
+}
+
+.daily-plan-tag.is-refresh {
+    color: var(--warning-text);
+}
+
+.daily-plan-tag.is-new {
+    color: var(--accent);
+}
+
+.daily-plan-block-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.daily-plan-block-title {
+    font-size: var(--t-small);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.daily-plan-topics {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: var(--t-small);
+    line-height: 1.45;
+    color: var(--ink-2);
+}
+
+.daily-plan-progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--t-small);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--muted);
+}
+
+.daily-plan-block.is-done > :not(.daily-plan-progress) {
+    opacity: 0.45;
+}
+
+.daily-plan-block.is-done .daily-plan-tag {
+    color: var(--ink);
+}
+
+.daily-plan-block.is-done .daily-plan-progress {
+    color: var(--accent);
+}
+
+.daily-plan-use {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+}
+
 .generator-layout {
     display: grid;
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);

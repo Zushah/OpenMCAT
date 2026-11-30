@@ -182,6 +182,15 @@ export const buildTopicRetention = (attempts = [], { now = Date.now(), includeEv
     return Object.fromEntries(Array.from(records.keys()).sort().map((topicId) => [topicId, finalizeTopic(records.get(topicId), nowMs, { includeEvents })]));
 };
 
+export const sampleRetrievability = (topic, times = []) => {
+    const events = Array.isArray(topic?.events) ? topic.events : [];
+    let index = -1;
+    return times.map((atMs) => {
+        while (index + 1 < events.length && events[index + 1].atMs <= atMs) index += 1;
+        return index < 0 ? null : retrievabilityAfter((atMs - events[index].atMs) / DAY_MS, events[index].stability);
+    });
+};
+
 export const combineTopicMastery = (topics = []) => {
     const rows = topics.filter((topic) => topic && topic.attempts > 0);
     const weight = rows.reduce((sum, topic) => sum + topic.attempts, 0);
