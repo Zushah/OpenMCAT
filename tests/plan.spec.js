@@ -106,5 +106,23 @@ test("answering a matching session today marks that block's progress", async ({ 
     const block = card.locator(".daily-plan-block").filter({ hasText: "C/P" });
     await expect(block.getByLabel("9 of 9 answered today, done")).toBeVisible();
     await expect(block).toHaveClass(/is-done/);
+    await expect(block.getByRole("button", { name: /^Use/ })).toBeDisabled();
     await expect(card.locator(".daily-plan-block").filter({ hasText: "B/B" }).getByLabel("0 of 8 answered today")).toBeVisible();
+});
+
+test("question bank practice on a block's topics counts toward it", async ({ page }) => {
+    const config = { sectionId: "bb", topicIds: ["bb_amino_acids", "bb_translation", "bb_dna_replication"], questionCount: 5, timingMode: "untimed", secondsPerQuestion: null, reviewMode: "immediate" };
+    const session = { id: "session_bank", createdAt: new Date(NOW.getTime() - 3600000).toISOString(), completedAt: null, config, providerMeta: { source: "question_bank" }, generatedSession: { session: { title: "Bank", sectionId: "bb" }, questions: [] } };
+    const attempts = makeAttempts({ id: "bank", daysAgo: 0.05, count: 3, correct: 2, topicId: "bb_amino_acids", sessionId: session.id });
+    const card = await openGenerator(page, { sessions: [session], attempts });
+    const block = card.locator(".daily-plan-block").filter({ hasText: "B/B" });
+    await expect(block.getByLabel("3 of 8 answered today")).toBeVisible();
+    await expect(block.getByRole("button", { name: /^Use/ })).toBeEnabled();
+});
+
+test("a finished plan says it's done", async ({ page }) => {
+    const attempts = [["cp", "cp_force", 9], ["bb", "bb_amino_acids", 10], ["ps", "ps_sensory_processing", 8]].flatMap(([sectionId, topicId, count]) => makeAttempts({ id: sectionId, daysAgo: 0.05, count, correct: 5, topicId, sectionId }));
+    const card = await openGenerator(page, { attempts });
+    await expect(card.locator(".daily-plan-block.is-done")).toHaveCount(3);
+    await expect(card.locator(".daily-plan-subtitle")).toHaveText("Done for today · 27 questions answered");
 });

@@ -108,6 +108,7 @@ const makeDailyPlanBlock = (block, actions) => {
     use.type = "button";
     use.className = "btn btn-secondary daily-plan-use";
     use.textContent = "Use";
+    use.disabled = block.done;
     use.setAttribute("aria-label", `Use ${block.label} block: ${sectionName}, ${block.topicNames.join(", ")}`);
     use.addEventListener("click", () => actions.applyDailyPlanBlock(block.config));
     item.append(tag, copy, progress, use);
@@ -115,8 +116,9 @@ const makeDailyPlanBlock = (block, actions) => {
 };
 
 const makeDailyPlanCard = (plan, actions) => {
+    const isComplete = plan.blocks.length > 0 && plan.blocks.every((block) => block.done);
     const card = document.createElement("section");
-    card.className = plan.blocks.length && plan.blocks.every((block) => block.done) ? "daily-plan is-complete" : "daily-plan";
+    card.className = isComplete ? "daily-plan is-complete" : "daily-plan";
     card.setAttribute("aria-labelledby", "daily-plan-heading");
     const header = document.createElement("div");
     header.className = "daily-plan-header";
@@ -125,7 +127,8 @@ const makeDailyPlanCard = (plan, actions) => {
     heading.textContent = "Today's plan";
     const subtitle = document.createElement("p");
     subtitle.className = "daily-plan-subtitle";
-    subtitle.textContent = plan.blocks.length ? `${plan.totalQuestions} questions · ${plan.estimateLabel}` : "Nothing is due today. Every practiced topic is holding up.";
+    if (isComplete) subtitle.textContent = `Done for today · ${plan.answered} questions answered`;
+    else subtitle.textContent = plan.blocks.length ? `${plan.totalQuestions} questions · ${plan.estimateLabel}` : "Nothing is due today. Every practiced topic is holding up.";
     header.append(heading, subtitle);
     card.append(header);
     if (plan.blocks.length) {

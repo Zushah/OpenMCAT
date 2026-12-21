@@ -120,10 +120,13 @@ const formatEstimate = (minutes) => {
     return rest ? `about ${hours} h ${rest} min` : `about ${hours} h`;
 };
 
-const sameTopicSet = (a = [], b = []) => {
-    const left = new Set(Array.isArray(a) ? a : []);
-    const right = new Set(Array.isArray(b) ? b : []);
-    return left.size === right.size && Array.from(left).every((id) => right.has(id));
+const countAnsweredByBlock = (blocks, attempts) => {
+    const counts = blocks.map(() => 0);
+    attempts.forEach((attempt) => {
+        const index = blocks.findIndex((block) => block.sectionId === attempt.sectionId && block.topicIds.some((topicId) => attempt.topicIds.includes(topicId)));
+        if (index >= 0) counts[index] += 1;
+    });
+    return counts;
 };
 
 const makeConfig = (sectionId, topicIds, questionCount, habits) => ({
@@ -182,25 +185,20 @@ export const buildDailyPlan = ({ attempts = [], sessions = [], now = Date.now() 
     const { size, activeDays } = getPlanSize(history, todayStartMs);
     const allocation = allocateCategories(size, candidatesByCategory);
     const habits = getHabits(safeSessions, windowStartMs, todayStartMs);
-    const configBySessionId = new Map(safeSessions.map((session) => [session.id, session.config]));
-    const blocks = buildBlocks({ allocation, candidatesByCategory, coverageBySection, isNewUser }).map((block, index) => {
-        const answeredToday = today.filter((attempt) => {
-            const config = configBySessionId.get(attempt.sessionId);
-            return config?.sectionId === block.sectionId && sameTopicSet(config.topicIds, block.topicIds);
-        }).length;
-        return {
-            id: `${block.category}_${index + 1}`,
-            category: block.category,
-            label: CATEGORY_LABELS[block.category],
-            sectionId: block.sectionId,
-            topicIds: block.topicIds,
-            topicNames: block.topicIds.map((topicId) => topicsById[topicId]?.name ?? topicId),
-            questionCount: block.questionCount,
-            answered: answeredToday,
-            done: answeredToday >= block.questionCount,
-            config: makeConfig(block.sectionId, block.topicIds, block.questionCount, habits)
-        };
-    });
+    const plannedBlocks = buildBlocks({ allocation, candidatesByCategory, coverageBySection, isNewUser });
+    const answeredByBlock = countAnsweredByBlock(plannedBlocks, today);
+    const blocks = plannedBlocks.map((block, index) => ({
+        id: `${block.category}_${index + 1}`,
+        category: block.category,
+        label: CATEGORY_LABELS[block.category],
+        sectionId: block.sectionId,
+        topicIds: block.topicIds,
+        topicNames: block.topicIds.map((topicId) => topicsById[topicId]?.name ?? topicId),
+        questionCount: block.questionCount,
+        answered: answeredByBlock[index],
+        done: answeredByBlock[index] >= block.questionCount,
+        config: makeConfig(block.sectionId, block.topicIds, block.questionCount, habits)
+    }));
     const totalQuestions = blocks.reduce((sum, block) => sum + block.questionCount, 0);
     const recentElapsed = history.filter((attempt) => attempt.answeredAtMs >= windowStartMs && attempt.elapsedMs > 0).map((attempt) => attempt.elapsedMs / 1000);
     const secondsPerQuestion = median(recentElapsed) ?? DEFAULT_SECONDS_PER_QUESTION;
@@ -209,6 +207,7 @@ export const buildDailyPlan = ({ attempts = [], sessions = [], now = Date.now() 
         dateKey: getDateKey(todayStartMs),
         size,
         totalQuestions,
+        answered: answeredByBlock.reduce((sum, count) => sum + count, 0),
         activeDays,
         isNewUser,
         allocation,
