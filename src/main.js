@@ -6,7 +6,7 @@ import { enhanceScrollWrappers } from "./components/overflow.js";
 import { subscribeToDataChanges } from "./storage/db.js";
 import { renderAboutView } from "./views/about.js";
 import { renderDashboardView } from "./views/dashboard.js";
-import { renderGeneratorView } from "./views/generator.js";
+import { refreshDailyPlanCard, renderGeneratorView } from "./views/generator.js";
 import { renderLandingView } from "./views/landing.js";
 import { renderPracticeView, updatePracticeTimerElement, updatePracticeTotalTimerElement } from "./views/practice.js";
 import { renderQuestionBankView } from "./views/bank.js";
@@ -16,6 +16,7 @@ import { renderStorageErrorView } from "./views/dberror.js";
 import { isPeriodicTableSession } from "./components/periodic.js";
 
 const mainElement = document.getElementById("main-content");
+const DAILY_PLAN_CHECK_MS = 60000;
 
 const THEME_OPTIONS = new Set(["system", "dark", "light"]);
 const systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
@@ -231,9 +232,15 @@ window.addEventListener("hashchange", handleBrowserRouteChange);
 const refreshExternalData = () => {
     if (state.route === "dashboard" || state.route === "settings") actions.refreshAnalytics().then(render);
     if (state.route === "bank") actions.refreshQuestionBank();
+    if (state.route === "generator") actions.refreshAnalytics().then(() => { if (state.route === "generator") refreshDailyPlanCard(state, actions); }).catch((error) => console.warn("OpenMCAT: could not refresh today's plan data.", error));
 };
+const refreshDailyPlanOnNewDay = () => { if (state.route === "generator") refreshDailyPlanCard(state, actions, { onlyOnNewDay: true }); };
 window.addEventListener("storage", refreshExternalData);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") actions.flushProgressSave(); });
+window.addEventListener("focus", refreshDailyPlanOnNewDay);
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") actions.flushProgressSave();
+    else refreshDailyPlanOnNewDay();
+});
 window.addEventListener("pagehide", () => { actions.flushProgressSave(); });
 subscribeToDataChanges(() => { if (state.route === "settings") state.settingsDataConfirmation = null; refreshExternalData(); });
 
@@ -257,3 +264,5 @@ setInterval(() => {
         updatePracticeTimerElement(timerElement, nowMs);
     }
 }, 1000);
+
+setInterval(refreshDailyPlanOnNewDay, DAILY_PLAN_CHECK_MS);

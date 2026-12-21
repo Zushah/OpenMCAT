@@ -138,8 +138,7 @@ const makeConfig = (sectionId, topicIds, questionCount, habits) => ({
     questionCount,
     timingMode: habits.timingMode,
     secondsPerQuestion: habits.secondsPerQuestion,
-    reviewMode: habits.reviewMode,
-    customInstructions: ""
+    reviewMode: habits.reviewMode
 });
 
 const buildBlocks = ({ allocation, candidatesByCategory, coverageBySection, isNewUser }) => {

@@ -119,6 +119,7 @@ const makeDailyPlanCard = (plan, actions) => {
     const isComplete = plan.blocks.length > 0 && plan.blocks.every((block) => block.done);
     const card = document.createElement("section");
     card.className = isComplete ? "daily-plan is-complete" : "daily-plan";
+    card.dataset.dateKey = plan.dateKey;
     card.setAttribute("aria-labelledby", "daily-plan-heading");
     const header = document.createElement("div");
     header.className = "daily-plan-header";
@@ -138,6 +139,17 @@ const makeDailyPlanCard = (plan, actions) => {
         card.append(list);
     }
     return card;
+};
+
+export const refreshDailyPlanCard = (state, actions, { onlyOnNewDay = false } = {}) => {
+    const card = document.querySelector(".generator-page > .daily-plan");
+    if (!card || (onlyOnNewDay && card.dataset.dateKey === getDateKey(Date.now()))) return;
+    const plan = getDailyPlan(state.analytics);
+    if (!plan) return;
+    const focusedIndex = Array.from(card.querySelectorAll(".daily-plan-use")).indexOf(document.activeElement);
+    const nextCard = makeDailyPlanCard(plan, actions);
+    card.replaceWith(nextCard);
+    if (focusedIndex >= 0) nextCard.querySelectorAll(".daily-plan-use")[focusedIndex]?.focus({ preventScroll: true });
 };
 
 const makeClause = (number, body, { extraClass = "" } = {}) => {

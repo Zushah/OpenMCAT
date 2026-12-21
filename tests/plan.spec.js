@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures.js";
 import { seedData } from "./helpers.js";
+import { GENERATOR_OPTIONS_KEY } from "../src/storage/generator.js";
 
 test.use({ timezoneId: "America/New_York" });
 
@@ -125,4 +126,36 @@ test("a finished plan says it's done", async ({ page }) => {
     const card = await openGenerator(page, { attempts });
     await expect(card.locator(".daily-plan-block.is-done")).toHaveCount(3);
     await expect(card.locator(".daily-plan-subtitle")).toHaveText("Done for today · 27 questions answered");
+});
+
+test("Use keeps custom instructions and other sections' topics", async ({ page }) => {
+    const instructions = "Focus on graphs.\nUse clinical vignettes.";
+    await openGenerator(page);
+    await page.locator(".section-option[data-section-id='ps']").click();
+    await page.getByRole("group", { name: "Topics" }).getByRole("button", { name: /^Vision\./ }).click();
+    await page.getByLabel("Custom instructions").fill(instructions);
+    await page.getByLabel("Custom instructions").blur();
+    const readStored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), GENERATOR_OPTIONS_KEY);
+    const before = await readStored();
+    expect(before.topicIdsBySection.ps).toContain("ps_vision");
+
+    await page.getByRole("button", { name: /^Use New block: C\/P,/ }).click();
+    await expect(page.getByText("Generator prefilled from today's plan.")).toBeVisible();
+    const after = await readStored();
+    expect(after.config.customInstructions).toBe(instructions);
+    expect(after.config.sectionId).toBe("cp");
+    expect(after.topicIdsBySection).toEqual({ ...before.topicIdsBySection, cp: ["cp_translational_motion", "cp_force", "cp_equilibrium_vector_analysis_of_forces"] });
+});
+
+test("the plan rolls over at midnight", async ({ page }) => {
+    const attempts = makeAttempts({ id: "today", daysAgo: 0.05, count: 9, correct: 7, topicId: "cp_force", sectionId: "cp" });
+    await page.clock.install({ time: new Date("2026-11-30T23:59:00-05:00") });
+    await page.goto("/#/");
+    await seedData(page, { attempts });
+    await page.goto("/#/generate");
+    await page.reload();
+    await expect(page.locator(".daily-plan-block.is-done")).toHaveCount(1);
+    await page.clock.fastForward("02:00");
+    await expect(page.locator(".daily-plan-block.is-done")).toHaveCount(0);
+    await expect(page.locator(".daily-plan-block")).not.toHaveCount(0);
 });

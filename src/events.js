@@ -149,6 +149,8 @@ export const createActions = ({ render, applyTheme }) => {
         return state.currentConfig;
     };
 
+    const prefillGeneratorConfig = (config) => commitGeneratorConfig({ ...config, customInstructions: state.currentConfig.customInstructions });
+
     const refreshAnalytics = async () => {
         const data = await getAllData();
         state.dashboard.filters = normalizeDashboardFilters(state.dashboard.filters);
@@ -1351,7 +1353,7 @@ export const createActions = ({ render, applyTheme }) => {
 
     const applyDashboardDrill = (config = {}, options = {}) => {
         if (!config || typeof config !== "object") { showToast("No drill configuration is available yet."); return; }
-        commitGeneratorConfig(config, { replaceTopicHistory: true });
+        prefillGeneratorConfig(config);
         resetGenerationState();
         navigate("generator");
         showToast(options.message ?? "Generator prefilled from dashboard analytics.", "success");
@@ -1359,7 +1361,7 @@ export const createActions = ({ render, applyTheme }) => {
 
     const applyDailyPlanBlock = (config = {}) => {
         if (!config || typeof config !== "object") return;
-        commitGeneratorConfig(config, { replaceTopicHistory: true });
+        prefillGeneratorConfig(config);
         resetGenerationState();
         render();
         showToast("Generator prefilled from today's plan.", "success");
