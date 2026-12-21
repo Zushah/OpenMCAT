@@ -1,10 +1,8 @@
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
-import { cb, safeNumber, getDateKey, localDayStart } from "../utils.js";
+import { cb, safeNumber, getDateKey, localDayStart, smoothed } from "../utils.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PRIOR_ALPHA = 2;
-const PRIOR_BETA = 2;
 const GUESS_RATE = 0.25;
 const MIN_STABILITY_DAYS = 1;
 const MAX_STABILITY_DAYS = 365;
@@ -33,8 +31,6 @@ export const DUE_RETRIEVABILITY = 0.7;
 const DEFAULT_TARGET_TIME_MS = DEFAULT_SECONDS_PER_QUESTION * 1000;
 
 const clamp = (value, min, max) => cb.numb.constrain(value, [min, max]);
-
-const smoothed = (correct, attempts) => (correct + PRIOR_ALPHA) / (attempts + PRIOR_ALPHA + PRIOR_BETA);
 
 const retrievabilityAfter = (days, stability) => 2 ** (-cb.stat.max([0, days]) / stability);
 
@@ -143,7 +139,7 @@ const finalizeTopic = (record, nowMs, options) => {
     const consistency = CONSISTENCY_FLOOR + ((1 - CONSISTENCY_FLOOR) * cb.stat.min([1, Math.log2(stability) / Math.log2(CONSISTENCY_FULL_STABILITY_DAYS)]));
     const averageElapsedMs = record.elapsedWeight ? record.elapsedTotal / record.elapsedWeight : 0;
     const targetTimeMs = record.targetWeight ? record.targetTotal / record.targetWeight : DEFAULT_TARGET_TIME_MS;
-    const base = computeMastery({ correct: record.correct, attempts: record.attempts, averageTimeMs: averageElapsedMs, targetTimeMs, alpha: PRIOR_ALPHA, beta: PRIOR_BETA, accuracy: predictedAccuracy });
+    const base = computeMastery({ correct: record.correct, attempts: record.attempts, averageTimeMs: averageElapsedMs, targetTimeMs, accuracy: predictedAccuracy });
     const dueAtMs = hasEvents ? replay.lastEventAtMs + (stability * Math.log2(1 / DUE_RETRIEVABILITY) * DAY_MS) : null;
     return {
         topicId: record.topicId,

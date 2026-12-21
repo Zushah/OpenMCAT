@@ -3,7 +3,7 @@ import { DEFAULT_SECONDS_PER_QUESTION, SECONDS_PER_QUESTION_LIMITS } from "../da
 import { countAnsweredByDay } from "./activity.js";
 import { normalizeAnsweredAttempts } from "./metrics.js";
 import { buildDayStartRetention } from "./retention.js";
-import { cb, getDateKey, localDayStart } from "../utils.js";
+import { cb, getDateKey, isQuestionBankSession, localDayStart, smoothed } from "../utils.js";
 
 const HISTORY_DAYS = 30;
 const DEFAULT_PLAN_SIZE = 25;
@@ -12,6 +12,7 @@ const MAX_PLAN_SIZE = 59;
 const PLAN_SIZE_STEP = 5;
 const WEAK_MIN_ATTEMPTS = 3;
 const WEAK_ABILITY_THRESHOLD = 0.6;
+const RECENT_WINDOW_SIZE = 10;
 const CATEGORY_ORDER = ["weak", "refresh", "new"];
 const CATEGORY_SHARES = { weak: 0.4, refresh: 0.4, new: 0.2 };
 export const CATEGORY_LABELS = { weak: "Weak", refresh: "Refresh", new: "New" };
@@ -34,6 +35,19 @@ const toNowMs = (now) => {
 };
 
 const median = (values) => values.length ? cb.stat.median(values) : null;
+
+const buildRecentWindows = (history) => {
+    const attemptsByTopic = new Map();
+    history.forEach((attempt) => attempt.topicIds.forEach((topicId) => {
+        if (!attemptsByTopic.has(topicId)) attemptsByTopic.set(topicId, []);
+        attemptsByTopic.get(topicId).push(attempt);
+    }));
+    return Object.fromEntries(Array.from(attemptsByTopic, ([topicId, attempts]) => {
+        const recent = attempts.slice(-RECENT_WINDOW_SIZE);
+        const correct = recent.filter((attempt) => attempt.isCorrect).length;
+        return [topicId, { attempts: recent.length, correct, smoothedAccuracy: smoothed(correct, recent.length) }];
+    }));
+};
 
 const getPlanSize = (historyAttempts, todayStartMs) => {
     const counts = countAnsweredByDay(historyAttempts);
@@ -82,7 +96,7 @@ const getSectionOrder = (category, candidates, coverageBySection) => {
 };
 
 const getHabits = (sessions, windowStartMs, todayStartMs) => {
-    const recent = sessions.map((session) => ({ session, createdAtMs: new Date(session?.createdAt ?? "").getTime() })).filter(({ session, createdAtMs }) => session?.config && createdAtMs >= windowStartMs && createdAtMs < todayStartMs);
+    const recent = sessions.filter((session) => !isQuestionBankSession(session)).map((session) => ({ session, createdAtMs: new Date(session?.createdAt ?? "").getTime() })).filter(({ session, createdAtMs }) => session?.config && createdAtMs >= windowStartMs && createdAtMs < todayStartMs);
     const combos = new Map();
     recent.forEach(({ session, createdAtMs }) => {
         const timingMode = session.config.timingMode === "timed" ? "timed" : "untimed";
@@ -158,9 +172,10 @@ export const buildDailyPlan = ({ attempts = [], sessions = [], now = Date.now() 
         return [section.id, topics.length ? topics.filter((topic) => practiced(topic.id)).length / topics.length : 0];
     }));
     const byTaxonomy = (a, b) => topicIndex.get(a.id) - topicIndex.get(b.id);
-    const isWeak = (topicId) => practiced(topicId) && retention[topicId].attempts >= WEAK_MIN_ATTEMPTS && retention[topicId].smoothedAccuracy < WEAK_ABILITY_THRESHOLD;
+    const recentWindows = buildRecentWindows(history);
+    const isWeak = (topicId) => (recentWindows[topicId]?.attempts ?? 0) >= WEAK_MIN_ATTEMPTS && recentWindows[topicId].smoothedAccuracy < WEAK_ABILITY_THRESHOLD;
     const candidatesByCategory = {
-        weak: TOPICS.filter((topic) => isWeak(topic.id)).sort((a, b) => retention[a.id].smoothedAccuracy - retention[b.id].smoothedAccuracy || byTaxonomy(a, b)),
+        weak: TOPICS.filter((topic) => isWeak(topic.id)).sort((a, b) => recentWindows[a.id].smoothedAccuracy - recentWindows[b.id].smoothedAccuracy || byTaxonomy(a, b)),
         refresh: TOPICS.filter((topic) => practiced(topic.id) && retention[topic.id].isDue && !isWeak(topic.id)).sort((a, b) => retention[a.id].retrievability - retention[b.id].retrievability || byTaxonomy(a, b)),
         new: TOPICS.filter((topic) => !practiced(topic.id)).sort((a, b) => coverageBySection[a.sectionId] - coverageBySection[b.sectionId] || sectionIndex.get(a.sectionId) - sectionIndex.get(b.sectionId) || byTaxonomy(a, b))
     };

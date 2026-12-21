@@ -4,10 +4,8 @@ import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
 import { buildDayStartRetention, buildTopicRetention, combineTopicMastery } from "./retention.js";
-import { cb, safeNumber, isQuestionBankSession, getDateKey } from "../utils.js";
+import { cb, safeNumber, isQuestionBankSession, getDateKey, smoothed } from "../utils.js";
 
-const DEFAULT_ALPHA = 2;
-const DEFAULT_BETA = 2;
 const DEFAULT_MIN_ATTEMPTS = 3;
 const DEFAULT_TARGET_TIME_MS = DEFAULT_SECONDS_PER_QUESTION * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -205,8 +203,8 @@ const finalizeAggregate = (record, minAttempts = DEFAULT_MIN_ATTEMPTS) => {
     const correct = record.correctWeight;
     const averageElapsedMs = record.elapsedWeight ? record.elapsedWeightedTotal / record.elapsedWeight : 0;
     const targetTimeMs = record.targetWeight ? record.targetWeightedTotal / record.targetWeight : DEFAULT_TARGET_TIME_MS;
-    const smoothedAccuracy = attempts ? (correct + DEFAULT_ALPHA) / (attempts + DEFAULT_ALPHA + DEFAULT_BETA) : 0;
-    const mastery = computeMastery({ correct, attempts, averageTimeMs: averageElapsedMs, targetTimeMs, alpha: DEFAULT_ALPHA, beta: DEFAULT_BETA });
+    const smoothedAccuracy = attempts ? smoothed(correct, attempts) : 0;
+    const mastery = computeMastery({ correct, attempts, averageTimeMs: averageElapsedMs, targetTimeMs });
     const sortedTrendRows = record.attemptsForTrend.slice().sort((a, b) => a.answeredAtMs - b.answeredAtMs);
     let trendDelta = null;
     if (sortedTrendRows.length >= 4) {
@@ -862,7 +860,7 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
     const untimedAttempts = filteredAttempts.filter((attempt) => attempt.timingMode === "untimed");
     const timedAccuracy = timedAttempts.length ? accuracyFromRows(timedAttempts) : null;
     const untimedAccuracy = untimedAttempts.length ? accuracyFromRows(untimedAttempts) : null;
-    const smoothedAccuracy = totalQuestionsAnswered ? (totalCorrect + DEFAULT_ALPHA) / (totalQuestionsAnswered + DEFAULT_ALPHA + DEFAULT_BETA) : 0;
+    const smoothedAccuracy = totalQuestionsAnswered ? smoothed(totalCorrect, totalQuestionsAnswered) : 0;
     const averageElapsedMs = elapsedValues.length ? mean(elapsedValues) : 0;
     const averageTargetTimeMs = filteredAttempts.length ? mean(filteredAttempts.map((attempt) => attempt.targetTimeMs).filter(Number.isFinite)) : DEFAULT_TARGET_TIME_MS;
     const retention = buildTopicRetention(answeredAttempts, { includeEvents: true });

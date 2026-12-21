@@ -12,6 +12,8 @@ export const safeNumber = (value, fallback = 0) => {
     return Number.isFinite(number) ? number : fallback;
 };
 
+export const smoothed = (correct, attempts, alpha = 2, beta = 2) => (correct + alpha) / (attempts + alpha + beta);
+
 export const getDateKey = (ms) => {
     if (!Number.isFinite(ms) || ms <= 0) return "unknown";
     const date = new Date(ms);

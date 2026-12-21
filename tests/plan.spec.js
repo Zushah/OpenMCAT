@@ -70,6 +70,34 @@ test("a due topic with few attempts lands in Refresh", async ({ page }) => {
     await expect(refresh).toContainText("Amino Acids");
 });
 
+test("a recovered topic leaves Weak", async ({ page }) => {
+    const attempts = [
+        ...makeAttempts({ id: "old", daysAgo: 60, count: 30, correct: 0, topicId: "bb_amino_acids" }),
+        ...makeAttempts({ id: "recent", daysAgo: 2, count: 10, correct: 10, topicId: "bb_amino_acids" }),
+        ...makeAttempts({ id: "weak", daysAgo: 2, count: 10, correct: 2, topicId: "bb_protein_structure" })
+    ];
+    const card = await openGenerator(page, { attempts });
+    const weak = card.locator(".daily-plan-block").filter({ has: page.locator(".daily-plan-tag", { hasText: "Weak" }) });
+    await expect(weak).toHaveCount(1);
+    await expect(weak).toContainText("Protein Structure");
+    await expect(weak).not.toContainText("Amino Acids");
+});
+
+test("question bank sessions don't set plan habits", async ({ page }) => {
+    await page.goto("/#/");
+    const habits = await page.evaluate(async (nowMs) => {
+        const { buildDailyPlan } = await import("/src/analytics/plan.js");
+        const { QUESTION_BANK_PROVIDER_ID } = await import("/src/data/bank/catalog.js");
+        const makeSessions = (id, count, config, providerMeta = {}) => Array.from({ length: count }, (_, index) => ({ id: `${id}_${index}`, createdAt: new Date(nowMs - ((index + 1) * 86400000)).toISOString(), config: { sectionId: "bb", topicIds: [], ...config }, providerMeta }));
+        const sessions = [
+            ...makeSessions("generated", 3, { timingMode: "timed", secondsPerQuestion: 80, reviewMode: "later" }),
+            ...makeSessions("bank", 5, { timingMode: "untimed", secondsPerQuestion: null, reviewMode: "immediate" }, { source: QUESTION_BANK_PROVIDER_ID })
+        ];
+        return buildDailyPlan({ sessions, now: nowMs }).blocks.map(({ config }) => [config.timingMode, config.secondsPerQuestion, config.reviewMode]);
+    }, NOW.getTime());
+    expect(habits).toEqual(Array(3).fill(["timed", 80, "later"]));
+});
+
 test("answering a matching session today marks that block's progress", async ({ page }) => {
     const config = { sectionId: "cp", topicIds: ["cp_translational_motion", "cp_force", "cp_equilibrium_vector_analysis_of_forces"], skillIds: ["sirs_1", "sirs_2", "sirs_3", "sirs_4"], difficulty: "medium", questionFormat: "mixed", questionCount: 9, timingMode: "untimed", secondsPerQuestion: null, reviewMode: "immediate", customInstructions: "" };
     const session = { id: "session_today", createdAt: new Date(NOW.getTime() - 3600000).toISOString(), completedAt: new Date(NOW.getTime() - 600000).toISOString(), config, generatedSession: { session: { title: "Today", sectionId: "cp" }, questions: [] } };
