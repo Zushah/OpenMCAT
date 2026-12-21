@@ -698,7 +698,6 @@ const renderSummaryGrid = (metrics, recommendation) => {
     const totals = metrics.totals;
     const bestSection = [...metrics.rows.bySection].sort((a, b) => b.mastery - a.mastery)[0];
     const weakSection = [...metrics.rows.bySection].sort((a, b) => b.priorityScore - a.priorityScore)[0];
-    const calibration = typeof totals.confidenceCalibrationScore === "number" ? `${score(totals.confidenceCalibrationScore)}/100` : "n/a";
     const gapHint = typeof totals.timedUntimedGap === "number" ? totals.timedUntimedGap > 0 ? `Untimed accuracy is ${pctPoints(totals.timedUntimedGap)} higher` : totals.timedUntimedGap < 0 ? `Timed accuracy is ${pctPoints(Math.abs(totals.timedUntimedGap))} higher` : "Timed and untimed accuracy are equal" : "Need both timed and untimed data";
     const coveredTopicCount = totals.coveredTopicCount ?? 0;
     const totalTopicCount = totals.totalTopicCount ?? TOPICS.length;
@@ -721,7 +720,7 @@ const renderSummaryGrid = (metrics, recommendation) => {
         createStatCard("Average time per question", formatDurationMs(totals.averageElapsedMs), `Target: ${seconds(totals.averageTargetTimeMs)}`),
         createStatCard("Completion rate", pct(totals.completionRate), `${totals.totalCompletedSessions} completed sessions stored`),
         createStatCard("Timed vs untimed", typeof totals.timedUntimedGap === "number" ? pctPoints(Math.abs(totals.timedUntimedGap)) : "n/a", gapHint),
-        createStatCard("Calibration", calibration, `${metrics.confidence.noConfidenceCount} attempts without confidence`),
+        createStatCard("Due for review", `${totals.dueTopicCount}`, totals.practicedTopicCount ? `of ${pluralText(totals.practicedTopicCount, "practiced topic")}` : "No practiced topics yet"),
         createStatCard("Best section", rowNameFromId("section", bestSection?.id), bestSection ? `${score(bestSection.mastery)}/100 mastery` : "Need section data"),
         createStatCard("Weakest section", rowNameFromId("section", weakSection?.id), weakSection ? `${score(weakSection.priorityScore)} priority score` : "Need section data"),
         createStatCard("Topic coverage", pct(totals.topicCoverageRate), `${coveredTopicCount}/${totalTopicCount} topics attempted`),

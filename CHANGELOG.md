@@ -2,8 +2,11 @@
 
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
+## 43. [`v1.17.1`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-12-21&until=2026-12-21) 2026-12-21
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Fix due topic tracking
+
 ## 42. [`v1.17.0`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-11-30&until=2026-11-30) 2026-11-30
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Update description
+- [`9891dc0`](https://github.com/Zushah/OpenMCAT/commit/9891dc0) Update description
 - [`97c2705`](https://github.com/Zushah/OpenMCAT/commit/97c2705) Add daily practice plans
 - [`b28484b`](https://github.com/Zushah/OpenMCAT/commit/b28484b) Add spaced repetition for topics
 

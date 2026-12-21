@@ -3,7 +3,7 @@ import { MISTAKE_TYPES, normalizeMistakeTypeIds } from "../data/mistakes.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
-import { buildTopicRetention, combineTopicMastery } from "./retention.js";
+import { buildDayStartRetention, buildTopicRetention, combineTopicMastery } from "./retention.js";
 import { cb, safeNumber, isQuestionBankSession, getDateKey } from "../utils.js";
 
 const DEFAULT_ALPHA = 2;
@@ -15,6 +15,7 @@ const validSectionIds = new Set(SECTIONS.map((section) => section.id));
 const validTopicIds = new Set(TOPICS.map((topic) => topic.id));
 const validSkillIds = new Set(SCIENCE_SKILLS.map((skill) => skill.id));
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
+const topicOrder = Object.fromEntries(TOPICS.map((topic, index) => [topic.id, index]));
 
 export const DEFAULT_DASHBOARD_FILTERS = {
     range: "all",
@@ -865,6 +866,8 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
     const averageElapsedMs = elapsedValues.length ? mean(elapsedValues) : 0;
     const averageTargetTimeMs = filteredAttempts.length ? mean(filteredAttempts.map((attempt) => attempt.targetTimeMs).filter(Number.isFinite)) : DEFAULT_TARGET_TIME_MS;
     const retention = buildTopicRetention(answeredAttempts, { includeEvents: true });
+    const { retention: dayStartRetention } = buildDayStartRetention(answeredAttempts);
+    const dueTopicIds = Array.from(masteryTopicIds).filter((topicId) => dayStartRetention[topicId]?.isDue).sort((a, b) => retention[a].retrievability - retention[b].retrievability || topicOrder[a] - topicOrder[b]);
     const overallContentMastery = combineTopicMastery(Array.from(masteryTopicIds, (topicId) => retention[topicId]));
     const sectionTopicCoverage = buildSectionTopicCoverage(filteredAttempts);
     const bySectionRaw = aggregateAttempts(filteredAttempts, (attempt) => [{ id: attempt.sectionId, sectionId: attempt.sectionId }], { minAttempts });
@@ -897,6 +900,8 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
         masteryCoveredTopicCount: masteryCoveredTopicIds.size,
         masteryTotalTopicCount: masteryTopicIds.size,
         masteryTopicCoverageRate,
+        dueTopicCount: dueTopicIds.length,
+        practicedTopicCount: masteryCoveredTopicIds.size,
         averageElapsedMs,
         averageTargetTimeMs,
         completionRate: totalGeneratedQuestions ? totalQuestionsAnswered / totalGeneratedQuestions : 0,
@@ -975,6 +980,7 @@ export const computeMetrics = ({ attempts = [], sessions = [], filters = {} }) =
         timing,
         weakness,
         retention,
+        dueTopicIds,
         models: modelUsage,
         recent,
         insights,

@@ -1,9 +1,10 @@
 import { MISTAKE_TYPES, getMistakeTypeLabel } from "../data/mistakes.js";
 import { SCIENCE_SKILLS, SECTIONS, TOPICS } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
+import { DUE_RETRIEVABILITY } from "../analytics/retention.js";
 import { cb, safeNumber } from "../utils.js";
 
-const LIMITS = { trendPoints: 30, weakestTopics: 10, weakestSkills: 10, weakestPairs: 20, heatmapRows: 10, heatmapCellsPerRow: 4, recentMisses: 15, recentSessions: 15, insights: 5, mistakeTypes: 12, mistakeBreakdownRows: 10 };
+const LIMITS = { trendPoints: 30, weakestTopics: 10, weakestSkills: 10, weakestPairs: 20, heatmapRows: 10, heatmapCellsPerRow: 4, recentMisses: 15, recentSessions: 15, insights: 5, mistakeTypes: 12, mistakeBreakdownRows: 10, dueTopics: 10 };
 
 const sectionsById = Object.fromEntries(SECTIONS.map((section) => [section.id, section]));
 const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
@@ -102,6 +103,16 @@ const formatTopicSkillPair = (pair = {}) => compactObject({
     confidenceAverage: nullableRound(pair.confidenceAverage, ROUND_SCORE),
     trendDelta: nullableRound(pair.trendDelta, ROUND_RATIO),
     signalStrength: pair.signalStrength
+});
+
+const formatDueTopic = (topicId, topic = {}) => ({
+    topicId,
+    label: topicLabel(topicId),
+    sectionLabel: sectionLabel(sectionForTopic(topicId)),
+    retentionNow: nullableRound(topic.retrievability, ROUND_RATIO),
+    practiceDays: nullableNumber(topic.reviewCount),
+    lastPracticedAt: new Date(topic.lastReviewedAtMs).toISOString(),
+    nextReviewAt: new Date(topic.dueAtMs).toISOString()
 });
 
 const formatConfidenceRow = (row = {}) => compactObject({
@@ -371,6 +382,8 @@ const buildAnalyticsPayload = ({ metrics = {}, recommendation = null } = {}) => 
             totalTopicCount: nullableNumber(totals.totalTopicCount),
             filteredCoveredTopicCount: nullableNumber(totals.filteredCoveredTopicCount),
             filteredTopicCoverageRate: nullableRound(totals.filteredTopicCoverageRate, ROUND_RATIO),
+            topicsDueForReview: nullableNumber(totals.dueTopicCount),
+            practicedTopicCount: nullableNumber(totals.practicedTopicCount),
             firstAttemptAt: totals.firstAttemptAt,
             latestAttemptAt: totals.latestAttemptAt,
             totalAttemptsStored: nullableNumber(totals.totalAttemptsStored),
@@ -392,6 +405,7 @@ const buildAnalyticsPayload = ({ metrics = {}, recommendation = null } = {}) => 
                 rows: (metrics.models?.rows ?? []).map(formatModelUsageRow)
             },
             topicWeaknessPriority: limitList(weakness.weakestTopics ?? rows.byTopic, LIMITS.weakestTopics, (row) => formatAggregateRow(row, "topic")),
+            topicsDueForReview: limitList(metrics.dueTopicIds ?? [], LIMITS.dueTopics, (topicId) => formatDueTopic(topicId, metrics.retention?.[topicId])),
             skillPerformance: (rows.bySkill ?? []).map((row) => formatAggregateRow(row, "skill")),
             confidenceCalibration: {
                 calibrationScore: nullableRound(confidence.calibrationScore, ROUND_SCORE),
@@ -444,6 +458,8 @@ const FIELD_DESCRIPTIONS = {
     calibrationGap: "actual accuracy - expected accuracy for that confidence level. Negative gaps suggest overconfidence; positive gaps suggest underconfidence or conservative confidence.",
     signalStrength: "stable means enough attempts under the active min-attempt setting; early means useful but low sample; none means absent.",
     topicCoverageMultiplier: "Coverage adjustment applied to mastery so narrow practice does not look like broad mastery.",
+    topicsDueForReview: `Practiced topics whose estimated retention has faded to ${Math.round(DUE_RETRIEVABILITY * 100)}% or lower. The count and list work like the daily plan: they are as of the start of today and follow only the section filter, not the date-range, timing, or review filters. In each row, retentionNow is the current estimate from 0 to 1 and practiceDays is the number of days with practice. retentionNow, lastPracticedAt, and nextReviewAt include today's practice, so a topic practiced today can still be listed.`,
+    practicedTopicCount: "Topics with at least one answered attempt, including today. Follows only the section filter.",
     filteredOutAttempts: "Answered attempts stored locally but excluded by the active dashboard filters.",
     aiModelUsage: "Generated question counts grouped by recorded session AI model metadata when available.",
     mistakeTypes: "Optional self-reported labels for incorrect questions. Multiple mistake types can be selected for one incorrect question, so selections can exceed the number of incorrect questions.",

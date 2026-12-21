@@ -62,6 +62,14 @@ test("practice history produces weak, refresh, and new blocks", async ({ page })
     await expect(blocks.nth(2)).toContainText("C/P · 5 questions");
 });
 
+test("a due topic with few attempts lands in Refresh", async ({ page }) => {
+    const attempts = makeAttempts({ id: "few", daysAgo: 20, count: 2, correct: 0, topicId: "bb_amino_acids" });
+    const card = await openGenerator(page, { attempts });
+    const refresh = card.locator(".daily-plan-block").filter({ has: page.locator(".daily-plan-tag", { hasText: "Refresh" }) });
+    await expect(refresh).toHaveCount(1);
+    await expect(refresh).toContainText("Amino Acids");
+});
+
 test("answering a matching session today marks that block's progress", async ({ page }) => {
     const config = { sectionId: "cp", topicIds: ["cp_translational_motion", "cp_force", "cp_equilibrium_vector_analysis_of_forces"], skillIds: ["sirs_1", "sirs_2", "sirs_3", "sirs_4"], difficulty: "medium", questionFormat: "mixed", questionCount: 9, timingMode: "untimed", secondsPerQuestion: null, reviewMode: "immediate", customInstructions: "" };
     const session = { id: "session_today", createdAt: new Date(NOW.getTime() - 3600000).toISOString(), completedAt: new Date(NOW.getTime() - 600000).toISOString(), config, generatedSession: { session: { title: "Today", sectionId: "cp" }, questions: [] } };

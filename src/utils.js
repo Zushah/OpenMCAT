@@ -20,6 +20,11 @@ export const getDateKey = (ms) => {
     return `${date.getFullYear()}-${month}-${day}`;
 };
 
+export const localDayStart = (ms, offsetDays = 0) => {
+    const date = new Date(ms);
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offsetDays).getTime();
+};
+
 export const pct = (value) => `${cb.numb.roundTo((value || 0) * 100, 0.1)}%`;
 
 export const getQuestionFormat = () => "mixed";

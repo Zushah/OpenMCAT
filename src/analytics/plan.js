@@ -2,8 +2,8 @@ import { SECTIONS, TOPICS, getSkillsForSection } from "../data/taxonomy.js";
 import { DEFAULT_SECONDS_PER_QUESTION, SECONDS_PER_QUESTION_LIMITS } from "../data/defaults.js";
 import { countAnsweredByDay } from "./activity.js";
 import { normalizeAnsweredAttempts } from "./metrics.js";
-import { buildTopicRetention } from "./retention.js";
-import { cb, getDateKey } from "../utils.js";
+import { buildDayStartRetention } from "./retention.js";
+import { cb, getDateKey, localDayStart } from "../utils.js";
 
 const HISTORY_DAYS = 30;
 const DEFAULT_PLAN_SIZE = 25;
@@ -31,11 +31,6 @@ const topicsById = Object.fromEntries(TOPICS.map((topic) => [topic.id, topic]));
 const toNowMs = (now) => {
     const ms = now instanceof Date ? now.getTime() : Number(now);
     return Number.isFinite(ms) ? ms : Date.now();
-};
-
-const localDayStart = (ms, offsetDays = 0) => {
-    const date = new Date(ms);
-    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offsetDays).getTime();
 };
 
 const median = (values) => values.length ? cb.stat.median(values) : null;
@@ -149,14 +144,13 @@ const buildBlocks = ({ allocation, candidatesByCategory, coverageBySection, isNe
 
 export const buildDailyPlan = ({ attempts = [], sessions = [], now = Date.now() } = {}) => {
     const nowMs = toNowMs(now);
-    const todayStartMs = localDayStart(nowMs);
     const tomorrowStartMs = localDayStart(nowMs, 1);
     const windowStartMs = localDayStart(nowMs, -HISTORY_DAYS);
     const safeSessions = (Array.isArray(sessions) ? sessions : []).filter(Boolean);
     const answered = normalizeAnsweredAttempts({ attempts: (Array.isArray(attempts) ? attempts : []).filter(Boolean), sessions: safeSessions });
+    const { todayStartMs, retention } = buildDayStartRetention(answered, { now: nowMs });
     const history = answered.filter((attempt) => attempt.answeredAtMs < todayStartMs);
     const today = answered.filter((attempt) => attempt.answeredAtMs >= todayStartMs && attempt.answeredAtMs < tomorrowStartMs);
-    const retention = buildTopicRetention(history, { now: todayStartMs });
     const practiced = (topicId) => (retention[topicId]?.attempts ?? 0) > 0;
     const isNewUser = !TOPICS.some((topic) => practiced(topic.id));
     const coverageBySection = Object.fromEntries(SECTIONS.map((section) => {
@@ -164,9 +158,10 @@ export const buildDailyPlan = ({ attempts = [], sessions = [], now = Date.now() 
         return [section.id, topics.length ? topics.filter((topic) => practiced(topic.id)).length / topics.length : 0];
     }));
     const byTaxonomy = (a, b) => topicIndex.get(a.id) - topicIndex.get(b.id);
+    const isWeak = (topicId) => practiced(topicId) && retention[topicId].attempts >= WEAK_MIN_ATTEMPTS && retention[topicId].smoothedAccuracy < WEAK_ABILITY_THRESHOLD;
     const candidatesByCategory = {
-        weak: TOPICS.filter((topic) => practiced(topic.id) && retention[topic.id].attempts >= WEAK_MIN_ATTEMPTS && retention[topic.id].smoothedAccuracy < WEAK_ABILITY_THRESHOLD).sort((a, b) => retention[a.id].smoothedAccuracy - retention[b.id].smoothedAccuracy || byTaxonomy(a, b)),
-        refresh: TOPICS.filter((topic) => practiced(topic.id) && retention[topic.id].isDue && retention[topic.id].smoothedAccuracy >= WEAK_ABILITY_THRESHOLD).sort((a, b) => retention[a.id].retrievability - retention[b.id].retrievability || byTaxonomy(a, b)),
+        weak: TOPICS.filter((topic) => isWeak(topic.id)).sort((a, b) => retention[a.id].smoothedAccuracy - retention[b.id].smoothedAccuracy || byTaxonomy(a, b)),
+        refresh: TOPICS.filter((topic) => practiced(topic.id) && retention[topic.id].isDue && !isWeak(topic.id)).sort((a, b) => retention[a.id].retrievability - retention[b.id].retrievability || byTaxonomy(a, b)),
         new: TOPICS.filter((topic) => !practiced(topic.id)).sort((a, b) => coverageBySection[a.sectionId] - coverageBySection[b.sectionId] || sectionIndex.get(a.sectionId) - sectionIndex.get(b.sectionId) || byTaxonomy(a, b))
     };
     const { size, activeDays } = getPlanSize(history, todayStartMs);

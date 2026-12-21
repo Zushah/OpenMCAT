@@ -1,6 +1,6 @@
 import { DEFAULT_SECONDS_PER_QUESTION } from "../data/defaults.js";
 import { computeMastery } from "./mastery.js";
-import { cb, safeNumber, getDateKey } from "../utils.js";
+import { cb, safeNumber, getDateKey, localDayStart } from "../utils.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRIOR_ALPHA = 2;
@@ -29,7 +29,7 @@ const MID_MULTIPLIER = 0.97;
 const EVENT_SIZE_DAMPING = 2;
 const CONSISTENCY_FLOOR = 0.88;
 const CONSISTENCY_FULL_STABILITY_DAYS = 64;
-const DUE_RETRIEVABILITY = 0.8;
+export const DUE_RETRIEVABILITY = 0.7;
 const DEFAULT_TARGET_TIME_MS = DEFAULT_SECONDS_PER_QUESTION * 1000;
 
 const clamp = (value, min, max) => cb.numb.constrain(value, [min, max]);
@@ -180,6 +180,11 @@ export const buildTopicRetention = (attempts = [], { now = Date.now(), includeEv
         });
     });
     return Object.fromEntries(Array.from(records.keys()).sort().map((topicId) => [topicId, finalizeTopic(records.get(topicId), nowMs, { includeEvents })]));
+};
+
+export const buildDayStartRetention = (answeredAttempts = [], { now = Date.now() } = {}) => {
+    const todayStartMs = localDayStart(toNowMs(now));
+    return { todayStartMs, retention: buildTopicRetention(answeredAttempts.filter((attempt) => attempt.answeredAtMs < todayStartMs), { now: todayStartMs }) };
 };
 
 export const sampleRetrievability = (topic, times = []) => {

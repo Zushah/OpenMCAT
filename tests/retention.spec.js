@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.js";
+import { seedData } from "./helpers.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const START_MS = Date.UTC(2026, 0, 5, 15);
@@ -79,4 +80,20 @@ test("the dashboard graphs topic retention with pagination", async ({ page }) =>
     await expect(panel.getByText("6-7 of 7")).toBeVisible();
     await expect(panel.locator("tbody tr")).toHaveCount(2);
     await expect(panel.locator("tbody tr").last()).toContainText("Repair of DNA");
+});
+
+test("the dashboard counts topics due for review", async ({ page }) => {
+    const nowMs = START_MS + (20 * DAY_MS);
+    const practice = [["bb_amino_acids", 20], ["bb_protein_structure", 15], ["bb_translation", 1]];
+    const attempts = practice.flatMap(([topicId, daysAgo]) => makeDays(["good"], { startMs: nowMs - (daysAgo * DAY_MS) }).map((attempt) => ({ ...attempt, topicIds: [topicId] })));
+    await page.clock.setFixedTime(new Date(nowMs));
+    await page.goto("/#/");
+    await seedData(page, { attempts });
+    await page.goto("/#/dashboard");
+    await page.reload();
+    const summary = page.getByRole("region", { name: "Summary metrics" });
+    const card = summary.locator(".stat-card").filter({ hasText: "Due for review" });
+    await expect(card.locator(".stat-value")).toHaveText("2");
+    await expect(card.locator(".stat-hint")).toHaveText("of 3 practiced topics");
+    await expect(summary.getByText("Calibration", { exact: true })).toHaveCount(0);
 });
