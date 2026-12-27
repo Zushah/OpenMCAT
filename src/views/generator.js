@@ -98,7 +98,10 @@ const makeDailyPlanBlock = (block, actions) => {
     topics.className = "daily-plan-topics";
     topics.textContent = block.topicNames.join(", ");
     topics.title = block.topicNames.join(", ");
-    copy.append(title, topics);
+    const reason = document.createElement("p");
+    reason.className = "daily-plan-topics daily-plan-reason";
+    reason.textContent = block.reason;
+    copy.append(title, topics, reason);
     const progress = document.createElement("p");
     progress.className = "daily-plan-progress";
     progress.setAttribute("aria-label", `${block.answered} of ${block.questionCount} answered today${block.done ? ", done" : ""}`);

@@ -5,6 +5,7 @@ import { normalizeAnsweredAttempts } from "./metrics.js";
 import { buildDayStartRetention } from "./retention.js";
 import { cb, getDateKey, isQuestionBankSession, localDayStart, smoothed } from "../utils.js";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const HISTORY_DAYS = 30;
 const DEFAULT_PLAN_SIZE = 25;
 const MIN_PLAN_SIZE = 25;
@@ -129,6 +130,23 @@ const countAnsweredByBlock = (blocks, attempts) => {
     return counts;
 };
 
+const formatRange = (values) => {
+    const low = cb.stat.min(values);
+    const high = cb.stat.max(values);
+    return low === high ? `${low}` : `${low}-${high}`;
+};
+
+const getReason = ({ category, topicIds }, { recentWindows, retention, todayStartMs }) => {
+    if (category === "weak") {
+        return `Recent accuracy ${formatRange(topicIds.map((topicId) => Math.round(recentWindows[topicId].correct / recentWindows[topicId].attempts * 100)))}%`;
+    }
+    if (category === "refresh") {
+        const days = formatRange(topicIds.map((topicId) => Math.round((todayStartMs - localDayStart(retention[topicId].lastReviewedAtMs)) / DAY_MS)));
+        return days === "1" ? "Last practiced yesterday" : `Last practiced ${days} days ago`;
+    }
+    return "Not practiced yet";
+};
+
 const makeConfig = (sectionId, topicIds, questionCount, habits) => ({
     sectionId,
     topicIds,
@@ -193,6 +211,7 @@ export const buildDailyPlan = ({ attempts = [], sessions = [], now = Date.now() 
         sectionId: block.sectionId,
         topicIds: block.topicIds,
         topicNames: block.topicIds.map((topicId) => topicsById[topicId]?.name ?? topicId),
+        reason: getReason(block, { recentWindows, retention, todayStartMs }),
         questionCount: block.questionCount,
         answered: answeredByBlock[index],
         done: answeredByBlock[index] >= block.questionCount,

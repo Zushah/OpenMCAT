@@ -68,7 +68,7 @@ export const compileUserPrompt = (config) => {
     - If not using a passage, set passageId to null.
     - For passage-based questions, keep each passageId's questions consecutive in the questions array.
     - Include session.estimatedTimeMinutes.
-    - If the AI model is known (otherwise enter it as "unknown"), set session.aiModel as the exact provider/model identifier for the currently active and specific model that you are, e.g. openai/gpt-6-sol, anthropic/claude-sonnet-5.5, google/gemini-4-hydrogen, deepseek/deepseek-v4.1-flash-1017, etc.
+    - If the AI model is known (otherwise enter it as "unknown"), set session.aiModel as the exact provider/model identifier for the currently active and specific model that you are, e.g. openai/gpt-6.2-sol, anthropic/claude-sonnet-5.6, google/gemini-4-helium, deepseek/deepseek-v4.1-flash-1214, etc.
     - Include selfCheck for each question.
     - Randomize correctChoiceId across A, B, C, and D; do not overuse any one answer letter, and use multiple correct letters when the requested count allows.
     - Do not include text besides a single-line (i.e., no line breaks) JSON object.${formatCustomInstructions(config.customInstructions)}`;

@@ -5,8 +5,8 @@ export const AI_MODEL_CATALOG = [
     {
         provider: "Anthropic",
         models: [
-            "anthropic/claude-opus-5.5",
-            "anthropic/claude-sonnet-5.5",
+            "anthropic/claude-opus-5.6",
+            "anthropic/claude-sonnet-5.6",
             "anthropic/claude-haiku-5.5",
             "anthropic/claude-fable-5.2"
         ]
@@ -14,7 +14,7 @@ export const AI_MODEL_CATALOG = [
     {
         provider: "DeepSeek",
         models: [
-            "deepseek/deepseek-v4.1-flash-1017",
+            "deepseek/deepseek-v4.1-flash-1214",
             "deepseek/deepseek-v4-pro-0813"
         ]
     },
@@ -23,15 +23,15 @@ export const AI_MODEL_CATALOG = [
         models: [
             "google/gemini-4-carbon",
             "google/gemini-4-neon",
-            "google/gemini-4-hydrogen"
+            "google/gemini-4-helium"
         ]
     },
     {
         provider: "OpenAI",
         models: [
-            "openai/gpt-6.2-astra",
+            "openai/gpt-6.3-astra",
+            "openai/gpt-6.3-sol",
             "openai/gpt-6.2-sol",
-            "openai/gpt-6.1-sol",
             "openai/gpt-6.1-terra",
             "openai/gpt-6-astra",
             "openai/gpt-6-sol",

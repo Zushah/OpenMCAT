@@ -2,8 +2,11 @@
 
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
+## 44. [`v1.17.2`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-12-27&until=2026-12-27) 2026-12-27
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add review dates and reasons
+
 ## 43. [`v1.17.1`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-12-21&until=2026-12-21) 2026-12-21
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Fix daily plan updates
+- [`cf115b8`](https://github.com/Zushah/OpenMCAT/commit/cf115b8) Fix daily plan updates
 - [`d43323a`](https://github.com/Zushah/OpenMCAT/commit/d43323a) Fix daily plan progress
 - [`e431c55`](https://github.com/Zushah/OpenMCAT/commit/e431c55) Fix daily plan choices
 - [`2e12269`](https://github.com/Zushah/OpenMCAT/commit/2e12269) Fix due topic tracking

@@ -61,6 +61,7 @@ test("practice history produces weak, refresh, and new blocks", async ({ page })
     await expect(blocks.nth(0)).toContainText("Amino Acids");
     await expect(blocks.nth(1)).toContainText("Protein Structure");
     await expect(blocks.nth(2)).toContainText("C/P · 5 questions");
+    await expect(blocks.locator(".daily-plan-reason")).toHaveText(["Recent accuracy 0%", "Last practiced 39 days ago", "Not practiced yet"]);
 });
 
 test("a due topic with few attempts lands in Refresh", async ({ page }) => {

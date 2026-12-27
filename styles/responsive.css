@@ -975,10 +975,6 @@
         font-size: 28px;
     }
 
-    .recommendation-body {
-        font-size: 18px;
-    }
-
     .recommendation-primary-actions .btn {
         width: 100%;
     }
@@ -1088,6 +1084,11 @@
 
     .check-item, .segment button, .mistake-type-chip, .review-passage-summary, .chart-data-details > summary, .settings-file-picker {
         min-height: 44px;
+    }
+
+    .recommendation-why > summary {
+        margin: -11px 0;
+        padding: 11px 0;
     }
 
     .chart-legend-item, .mistake-rank-toggle {

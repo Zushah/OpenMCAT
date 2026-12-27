@@ -76,6 +76,8 @@ test("the dashboard graphs topic retention with pagination", async ({ page }) =>
     await expect(panel.getByText("1-5 of 7")).toBeVisible();
     await expect(panel.locator("tbody tr")).toHaveCount(5);
     await expect(panel.locator("tbody tr").first()).toContainText("Amino Acids");
+    await expect(panel.locator("thead th")).toHaveText(["Topic", "Practice days", "Last practiced", "Next review", "Retention now"]);
+    await expect(panel.locator("tbody tr").first().locator("td").nth(3)).toHaveText("Due now");
     await panel.getByRole("button", { name: "Next page" }).click();
     await expect(panel.getByText("6-7 of 7")).toBeVisible();
     await expect(panel.locator("tbody tr")).toHaveCount(2);

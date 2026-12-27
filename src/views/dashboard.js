@@ -7,7 +7,7 @@ import { createStatCard } from "../components/stats.js";
 import { formatDurationMs } from "../components/timer.js";
 import { applyMistakeTypeToDrillConfig } from "../analytics/recommendations.js";
 import { buildActivityCalendar } from "../analytics/activity.js";
-import { sampleRetrievability } from "../analytics/retention.js";
+import { DUE_RETRIEVABILITY, sampleRetrievability } from "../analytics/retention.js";
 import { getEffectiveSessionAiModel, getRecordedSessionAiModel } from "../analytics/metrics.js";
 import { compileAnalyticsPrompt } from "../prompts/analytics.js";
 import { getResumableInfo, isReviewableSession } from "../storage/progress.js";
@@ -732,50 +732,36 @@ const renderSummaryGrid = (metrics, recommendation) => {
 
 const renderEvidenceChips = (evidence = {}) => {
     const chips = createElement("dl", "evidence-chip-list");
-    const mistakeFocusLabel = evidence.mistakeFocusLabel ? `${evidence.mistakeFocusLabel}${Number.isFinite(evidence.mistakeFocusTaggedMisses) ? ` (${pluralText(evidence.mistakeFocusTaggedMisses, "tagged miss", "tagged misses")})` : ""}` : null;
     const entries = [
         ["Attempts", evidence.attempts !== undefined ? attemptCount(evidence.attempts) : null],
-        ["Raw accuracy", evidence.accuracy !== undefined ? pct(evidence.accuracy) : null],
-        ["Smoothed accuracy", evidence.smoothedAccuracy !== undefined ? pct(evidence.smoothedAccuracy) : null],
-        ["Mastery", evidence.mastery !== undefined ? `${score(evidence.mastery)}/100` : null],
-        ["Average time", evidence.averageElapsedMs !== undefined ? seconds(evidence.averageElapsedMs) : null],
-        ["Priority score", evidence.priorityScore !== undefined ? score(evidence.priorityScore) : null],
-        ["Mistake focus", mistakeFocusLabel],
-        ["Signal", evidence.signalStrength ?? null]
-    ].filter(([, value]) => value !== null && value !== undefined);
+        ["Accuracy", evidence.accuracy !== undefined ? pct(evidence.accuracy) : null],
+        ["Mastery", evidence.mastery !== undefined ? `${score(evidence.mastery)}/100` : null]
+    ].filter(([, value]) => value !== null);
     entries.forEach(([label, value]) => {
         const chip = createElement("div", "evidence-chip");
         appendText(chip, "dt", "", label);
-        appendText(chip, "dd", "", String(value));
+        appendText(chip, "dd", "", value);
         chips.append(chip);
     });
     return chips;
 };
 
-const getMistakeFocusLabel = (mistakeFocus = {}) => mistakeFocus.label ?? "Tagged mistake pattern";
-
-const renderMistakeFocusCard = (mistakeFocus) => {
+const renderMistakeFocus = (mistakeFocus) => {
     if (!mistakeFocus?.label) return null;
-    const panel = createElement("section", "recommendation-mistake-focus");
-    appendText(panel, "p", "label-caps recommendation-mistake-eyebrow", "Mistake focus");
-    const heading = createElement("h3", "", mistakeFocus.strategyLabel ? `${getMistakeFocusLabel(mistakeFocus)} · ${mistakeFocus.strategyLabel}` : getMistakeFocusLabel(mistakeFocus));
-    const basis = `${pluralText(safeNumber(mistakeFocus.taggedIncorrectAttemptCount, 0), "tagged miss", "tagged misses")} in ${mistakeFocus.scopeLabel ?? "the active filter"}`;
-    panel.append(heading);
-    appendText(panel, "p", "tiny recommendation-mistake-basis", `Based on ${basis}. Multiple tags can apply to one miss.`);
-    if (mistakeFocus.reviewFocus) appendText(panel, "p", "recommendation-review-focus", mistakeFocus.reviewFocus);
-    if (mistakeFocus.flawedQuestionSelections) appendText(panel, "p", "tiny recommendation-mistake-caveat", "Flawed-question tags are shown as quality context but do not steer drill settings.");
-    else if (!mistakeFocus.isDrillSteering) appendText(panel, "p", "tiny recommendation-mistake-caveat", "This tag is shown as context and does not change drill settings.");
-    const rows = Array.isArray(mistakeFocus.rows) ? mistakeFocus.rows : [];
-    if (rows.length) {
-        const chipList = createElement("div", "recommendation-mistake-chip-list");
-        rows.forEach((row) => {
-            const chip = createElement("span", `recommendation-mistake-chip${row.id === (mistakeFocus.actionableMistakeTypeId ?? mistakeFocus.dominantMistakeTypeId) && mistakeFocus.isDrillSteering ? " is-actionable" : ""}`);
-            chip.textContent = `${row.label}: ${safeNumber(row.count, 0)}`;
-            chipList.append(chip);
-        });
-        panel.append(chipList);
-    }
-    return panel;
+    const wrap = createElement("div", "recommendation-mistake-focus");
+    appendText(wrap, "p", "", `Mistake focus: ${mistakeFocus.label}${mistakeFocus.strategyLabel ? `, ${mistakeFocus.strategyLabel.toLowerCase()}` : ""}`);
+    if (mistakeFocus.reviewFocus) appendText(wrap, "p", "", mistakeFocus.reviewFocus);
+    return wrap;
+};
+
+const renderRationale = (rationale) => {
+    if (!rationale?.length) return null;
+    const details = createElement("details", "recommendation-why");
+    appendText(details, "summary", "", "Why this drill");
+    const list = createElement("ul", "recommendation-rationale");
+    rationale.forEach((item) => appendText(list, "li", "", item));
+    details.append(list);
+    return details;
 };
 
 const renderRecommendationCard = (recommendation, actions) => {
@@ -787,17 +773,14 @@ const renderRecommendationCard = (recommendation, actions) => {
     heading.id = "dashboard-next-drill-heading";
     appendText(content, "p", "recommendation-body", recommendation?.body ?? "Complete more questions to generate a recommendation.");
     if (recommendation?.evidence) content.append(renderEvidenceChips(recommendation.evidence));
-    const mistakeFocus = renderMistakeFocusCard(recommendation?.mistakeFocus);
+    const mistakeFocus = renderMistakeFocus(recommendation?.mistakeFocus);
     if (mistakeFocus) content.append(mistakeFocus);
-    if (recommendation?.rationale?.length) {
-        const list = createElement("ul", "recommendation-rationale");
-        recommendation.rationale.forEach((item) => { const li = document.createElement("li"); li.textContent = item; list.append(li); });
-        content.append(list);
-    }
+    const rationale = renderRationale(recommendation?.rationale);
+    if (rationale) content.append(rationale);
     const alternatives = recommendation?.alternatives ?? [];
     if (alternatives.length) {
         const alternativeWrap = createElement("div", "recommendation-alternatives");
-        appendText(alternativeWrap, "p", "label-caps", "Other high-priority drills");
+        appendText(alternativeWrap, "p", "", "Also high priority");
         const alternativeList = createElement("div", "recommendation-alternative-list");
         alternatives.forEach((alternative) => {
             const button = createActionButton(alternative.label, alternative.config, actions, "btn btn-link recommendation-chip-button");
@@ -1319,7 +1302,7 @@ const renderTopicRetentionChart = (metrics, actions, pages) => {
     const rows = pageInfo.rows;
     const title = "Topic retention";
     const subtitle = "Estimated retention of each topic over time, from your full history. It fades more slowly as practice stays consistent. Lowest current retention first.";
-    const tableColumns = ["Topic", "Practice days", "Last practiced", "Retention now"];
+    const tableColumns = ["Topic", "Practice days", "Last practiced", "Next review", "Retention now"];
     if (!rows.length) {
         const { card, canvas } = createChartShell({ title, subtitle, canvasLabel: "Topic retention line chart", table: createAccessibleDataTable(tableColumns, []) });
         const empty = createElement("p", "chart-empty-message", "No practiced topics match the active section filter yet.");
@@ -1330,12 +1313,13 @@ const renderTopicRetentionChart = (metrics, actions, pages) => {
         } else canvas.replaceWith(empty);
         return card;
     }
+    const duePercent = Math.round(DUE_RETRIEVABILITY * 100);
     return renderChartPanel({
         title,
         subtitle,
         canvasLabel: "Topic retention line chart",
         tableColumns,
-        tableRows: rows.map((topic) => [topicLabelWithSection(topic.topicId), `${topic.reviewCount}`, getDateKey(topic.lastReviewedAtMs), pct(topic.retrievability)]),
+        tableRows: rows.map((topic) => [topicLabelWithSection(topic.topicId), `${topic.reviewCount}`, getDateKey(topic.lastReviewedAtMs), topic.isDue ? "Due now" : getDateKey(topic.dueAtMs), pct(topic.retrievability)]),
         headerAction: createPaginationControls({ key: "topicRetention", pageInfo, actions }),
         config: {
             type: "line",
@@ -1355,12 +1339,13 @@ const renderTopicRetentionChart = (metrics, actions, pages) => {
                         pointBackgroundColor: color,
                         pointBorderWidth: 0
                     };
-                })
+                }).concat({ label: `Due at ${duePercent}%`, data: [timeline.startMs, timeline.endMs].map((x) => ({ x, y: duePercent })), borderColor: theme.textMuted, backgroundColor: theme.textMuted, borderWidth: 1.25, borderDash: [5, 5], tension: 0, pointRadius: 0, pointHoverRadius: 0 })
             },
             options: getDefaultChartOptions({
                 interaction: { intersect: false, mode: "nearest", axis: "x" },
                 plugins: {
                     tooltip: {
+                        filter: (item) => item.datasetIndex < rows.length,
                         callbacks: {
                             title: (items) => items?.[0] ? getDateKey(items[0].parsed.x) : "",
                             label: (context) => `${context.dataset.label}: ${context.parsed.y}%`
