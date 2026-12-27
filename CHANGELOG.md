@@ -3,7 +3,8 @@
 All committed changes to the [`Zushah/OpenMCAT`](https://github.com/Zushah/OpenMCAT) code repository are recorded here.
 
 ## 44. [`v1.17.2`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-12-27&until=2026-12-27) 2026-12-27
-- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Add review dates and reasons
+- [`current`](https://github.com/Zushah/OpenMCAT/commit/HEAD) Fix topic retention algorithm parameters
+- [`781ca0a`](https://github.com/Zushah/OpenMCAT/commit/781ca0a) Add review dates and reasons
 
 ## 43. [`v1.17.1`](https://github.com/Zushah/OpenMCAT/commits/main/?since=2026-12-21&until=2026-12-21) 2026-12-21
 - [`cf115b8`](https://github.com/Zushah/OpenMCAT/commit/cf115b8) Fix daily plan updates
